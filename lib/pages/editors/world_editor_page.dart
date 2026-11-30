@@ -589,7 +589,7 @@ class _WorldEditorPageState extends State<WorldEditorPage> {
           child: Row(
             children: [
               Text(
-                '结构实例 #${index + 1} ${instance.typeName}',
+                '#${index + 1} ${instance.typeName}',
                 style: const TextStyle(fontWeight: FontWeight.bold),
               ),
               IconButton(
