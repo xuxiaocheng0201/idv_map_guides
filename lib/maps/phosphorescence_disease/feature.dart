@@ -40,13 +40,14 @@ abstract class B2EntranceFeature with _$B2EntranceFeature implements Comparable<
   @override
   int compareTo(B2EntranceFeature b) {
     final a = this;
-    final countA = _count(a);
-    final countB = _count(b);
-    if (countA != countB) return countA.compareTo(countB);
     // eq if same label
     final l10nA = _l10nIdentify(a);
     final l10nB = _l10nIdentify(b);
     if (l10nA == l10nB) return 0;
+    // then compare fields
+    final countA = _count(a);
+    final countB = _count(b);
+    if (countA != countB) return countA.compareTo(countB);
     if (a.leftType != b.leftType) return a.leftType.index.compareTo(b.leftType.index);
     if (a.downType != b.downType) return a.downType.index.compareTo(b.downType.index);
     if (a.rightType != b.rightType) return a.rightType.index.compareTo(b.rightType.index);
