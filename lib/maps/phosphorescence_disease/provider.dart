@@ -138,10 +138,15 @@ EntranceFeature _inferEntranceFeature(World world, PhosphorescenceDiseaseEntranc
   };
 }
 
-({int maxX, int maxY, int minX, int minY})? _entranceThumbnail(World world, PhosphorescenceDiseaseEntranceType entrance) {
+({int maxX, int maxY, int minX, int minY})? _entranceThumbnail(BaseWorldsEnums world, PhosphorescenceDiseaseEntranceType entrance) {
+  const entranceLeft = (minX: -1, maxX: 5, minY: -1, maxY: 5);
+  const entranceRight = (minX: -5, maxX: 1, minY: -1, maxY: 5);
+  const entranceLeftRevert = (minX: -5, maxX: 1, minY: -5, maxY: 1);
+  const entranceRightRevert = (minX: -1, maxX: 5, minY: -5, maxY: 1);
+  final isRevert = world == PhosphorescenceDiseaseNightmareWorlds.map20;
   return switch (entrance) {
-    PhosphorescenceDiseaseEntranceType.entranceLeft => (minX: -1, maxX: 5, minY: -1, maxY: 5),
-    PhosphorescenceDiseaseEntranceType.entranceRight => (minX: -5, maxX: 1, minY: -1, maxY: 5),
+    PhosphorescenceDiseaseEntranceType.entranceLeft => !isRevert ? entranceLeft : entranceLeftRevert,
+    PhosphorescenceDiseaseEntranceType.entranceRight => !isRevert ? entranceRight : entranceRightRevert,
     PhosphorescenceDiseaseEntranceType.entranceRailway => null,
     PhosphorescenceDiseaseEntranceType.main ||
     PhosphorescenceDiseaseEntranceType.minecartB2A ||
@@ -215,7 +220,7 @@ class PhosphorescenceDiseaseWorldsNightmareProvider extends WorldsProvider<Phosp
   ];
   @override String worldAssets(PhosphorescenceDiseaseNightmareWorlds world) => 'world_${world._assertIndex}.data';
   @override EntranceFeature inferEntranceFeature(World world, EntranceType entrance) => _inferEntranceFeature(world, entrance as PhosphorescenceDiseaseEntranceType);
-  @override ({int maxX, int maxY, int minX, int minY})? entranceThumbnail(World world, EntranceType entrance) => _entranceThumbnail(world, entrance as PhosphorescenceDiseaseEntranceType);
+  @override ({int maxX, int maxY, int minX, int minY})? entranceThumbnail(PhosphorescenceDiseaseNightmareWorlds world, EntranceType entrance) => _entranceThumbnail(world, entrance as PhosphorescenceDiseaseEntranceType);
 
   @override
   NavigateArguments navigateArguments(World world, EntranceType entrance) {

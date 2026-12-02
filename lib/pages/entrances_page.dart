@@ -49,8 +49,8 @@ class _EntranceFeaturePageState extends State<EntranceFeaturePage> with SingleTi
     _loadAllData();
   }
 
-  EntranceThumbnailPainter _painter(World world, EntranceType entrance) {
-    final paint = manager.provider.entranceThumbnail(world, entrance);
+  EntranceThumbnailPainter _painter(World world, BaseWorldsEnums worldType, EntranceType entrance) {
+    final paint = manager.provider.entranceThumbnail(worldType, entrance);
     return paint == null
         ? EntranceThumbnailPainter.auto(world: world, entrance: entrance)
         : EntranceThumbnailPainter.custom(world: world, entrance: entrance,
@@ -65,7 +65,7 @@ class _EntranceFeaturePageState extends State<EntranceFeaturePage> with SingleTi
         final featureMap = SplayTreeMap<EntranceFeature, LinkedHashMap<BoolList, List<BaseWorldsEnums>>>();
         for (final worldType in manager.provider.allWorlds) {
           final world = await manager.getWorld(worldType);
-          final painter = _painter(world, entrance);
+          final painter = _painter(world, worldType, entrance);
           final signature = painter.getSignature();
           final feature = manager.provider.inferEntranceFeature(world, entrance);
           featureMap.putIfAbsent(feature, () => LinkedHashMap<BoolList, List<BaseWorldsEnums>>(
@@ -397,7 +397,7 @@ class _EntranceFeaturePageState extends State<EntranceFeaturePage> with SingleTi
                         );
                       },
                       child: CustomPaint(
-                        painter: _painter(world, entrance),
+                        painter: _painter(world, firstWorld, entrance),
                       ),
                     );
                   },
