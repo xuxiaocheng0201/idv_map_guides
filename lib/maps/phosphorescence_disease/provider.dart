@@ -34,84 +34,94 @@ B1EntranceFeature _inferB1Feature(World world, PhosphorescenceDiseaseEntranceTyp
   return B1EntranceFeature(cells: cells);
 }
 
-B2EntranceFeature _inferB2Feature(World world, PhosphorescenceDiseaseEntranceType entrance) {
-  assert (switch (entrance) {
-    PhosphorescenceDiseaseEntranceType.entranceRailway => true,
-    _ => false,
-  });
-  final position = world.entrances[entrance]!.position;
-  final entranceId = world.cell(entrance.layer, position.x, position.y)!.structureId!;
-  const corridorCurveTypeName = 'corridor_curve';
-  final uponCell = world.cell(entrance.layer, position.x, position.y + 2);
-  B2EntranceFeatureType leftType, downType, rightType;
-  if (uponCell != null && uponCell.structureId == entranceId) {
-    // common case: rotation 0cw
-    final leftCell = world.cell(entrance.layer, position.x - 2, position.y);
-    if (leftCell == null || leftCell.structureId == null || leftCell.info.edgeEast != EdgeType.door) {
-      leftType = B2EntranceFeatureType.none;
-    } else {
-      switch (leftCell.structureTypeName) {
-        case corridorTypeName:
-          leftType = B2EntranceFeatureType.straight;
-          break;
-        case corridorCurveTypeName:
-          final leftUpon = world.cell(entrance.layer, position.x - 3, position.y + 1);
-          if (leftUpon != null && leftUpon.structureId == leftCell.structureId) {
-            leftType = B2EntranceFeatureType.bentUpward;
-          } else {
-            leftType = B2EntranceFeatureType.bentDownward;
-          }
-          break;
-        default:
-          throw UnimplementedError();
-      }
-    }
+const _corridorCurveTypeName = 'corridor_curve';
 
-    final rightCell = world.cell(entrance.layer, position.x + 2, position.y);
-    if (rightCell == null || rightCell.structureId == null || rightCell.info.edgeWest != EdgeType.door) {
-      rightType = B2EntranceFeatureType.none;
-    } else {
-      switch (rightCell.structureTypeName) {
-        case corridorTypeName:
-          rightType = B2EntranceFeatureType.straight;
-          break;
-        case corridorCurveTypeName:
-          final rightUpon = world.cell(entrance.layer, position.x + 3, position.y + 1);
-          if (rightUpon != null && rightUpon.structureId == rightCell.structureId) {
-            rightType = B2EntranceFeatureType.bentUpward;
-          } else {
-            rightType = B2EntranceFeatureType.bentDownward;
-          }
-          break;
-        default:
-          throw UnimplementedError();
-      }
-    }
+typedef _B2Arm = ({
+  int dx,
+  int dy,
+  Direction outward,
+  List<(Direction, B2EntranceFeatureType)> bends,
+});
 
-    final downCell = world.cell(entrance.layer, position.x, position.y - 2);
-    if (downCell == null || downCell.structureId == null || downCell.info.edgeNorth != EdgeType.door) {
-      downType = B2EntranceFeatureType.none;
-    } else {
-      switch (downCell.structureTypeName) {
-        case corridorTypeName:
-          downType = B2EntranceFeatureType.straight;
-          break;
-        case corridorCurveTypeName:
-          final downLeft = world.cell(entrance.layer, position.x - 1, position.y - 3);
-          if (downLeft != null && downLeft.structureId == downCell.structureId) {
-            downType = B2EntranceFeatureType.bentLeftward;
-          } else {
-            downType = B2EntranceFeatureType.bentRightward;
-          }
-          break;
-        default:
-          throw UnimplementedError();
-      }
+const _b2StairOffset = Position(x: 0, y: 1);
+const _B2Arm _b2LeftArm = (
+  dx: -2,
+  dy: 0,
+  outward: Direction.west,
+  bends: [
+    (Direction.north, B2EntranceFeatureType.bentUpward),
+    (Direction.south, B2EntranceFeatureType.bentDownward),
+  ],
+);
+const _B2Arm _b2RightArm = (
+  dx: 2,
+  dy: 0,
+  outward: Direction.east,
+  bends: [
+    (Direction.north, B2EntranceFeatureType.bentUpward),
+    (Direction.south, B2EntranceFeatureType.bentDownward),
+  ],
+);
+const _B2Arm _b2DownArm = (
+  dx: 0,
+  dy: -2,
+  outward: Direction.south,
+  bends: [
+    (Direction.west, B2EntranceFeatureType.bentLeftward),
+    (Direction.east, B2EntranceFeatureType.bentRightward),
+  ],
+);
+
+Rotation _inferB2Rotation(World world, GroundLayer layer, Position position, int structureId) {
+  final rotations = <Rotation>[];
+  for (final rotation in Rotation.values) {
+    final stair = _b2StairOffset.toWorld(rotation, position.x, position.y);
+    final cell = world.cell(layer, stair.x, stair.y);
+    if (cell?.structureId == structureId && cell?.info.isStair == StairTransport.goUp) {
+      rotations.add(rotation);
     }
-  } else {
-    throw UnimplementedError();
   }
-  return B2EntranceFeature(leftType: leftType, downType: downType, rightType: rightType);
+  return rotations.single;
+}
+
+B2EntranceFeatureType _inferB2ArmFeature(World world, GroundLayer layer, Position position, Rotation rotation, _B2Arm arm) {
+  Cell? cellAt(int dx, int dy) {
+    final p = Position(x: dx, y: dy).toWorld(rotation, position.x, position.y);
+    return world.cell(layer, p.x, p.y);
+  }
+  final armCell = cellAt(arm.dx, arm.dy);
+  if (armCell == null || armCell.structureId == null) return B2EntranceFeatureType.none;
+  final inward = arm.outward.rotate(Rotation.cw180).rotate(rotation);
+  if (armCell.info.getEdgeType(inward) != EdgeType.door) {
+    return B2EntranceFeatureType.none;
+  }
+  switch (armCell.structureTypeName) {
+    case corridorTypeName:
+      return B2EntranceFeatureType.straight;
+    case _corridorCurveTypeName:
+      final (outwardDx, outwardDy) = arm.outward.dxy;
+      for (final (bend, type) in arm.bends) {
+        final (bendDx, bendDy) = bend.dxy;
+        final farCell = cellAt(arm.dx + outwardDx + bendDx, arm.dy + outwardDy + bendDy);
+        if (farCell?.structureId == armCell.structureId) return type;
+      }
+      throw StateError('unexpected $_corridorCurveTypeName at b2 entrance arm (${arm.dx}, ${arm.dy})');
+    default:
+      throw UnimplementedError('unexpected structure ${armCell.structureTypeName} at b2 entrance arm (${arm.dx}, ${arm.dy})');
+  }
+}
+
+B2EntranceFeature _inferB2Feature(World world, PhosphorescenceDiseaseEntranceType entrance) {
+  assert(entrance == PhosphorescenceDiseaseEntranceType.entranceRailway);
+  final position = world.entrances[entrance]!.position;
+  final layer = entrance.layer;
+  final structureId = world.cell(layer, position.x, position.y)!.structureId!;
+  final rotation = _inferB2Rotation(world, layer, position, structureId);
+  return B2EntranceFeature(
+    leftType: _inferB2ArmFeature(world, layer, position, rotation, _b2LeftArm),
+    downType: _inferB2ArmFeature(world, layer, position, rotation, _b2DownArm),
+    rightType: _inferB2ArmFeature(world, layer, position, rotation, _b2RightArm),
+  );
 }
 
 EntranceFeature _inferEntranceFeature(World world, PhosphorescenceDiseaseEntranceType entrance) {
