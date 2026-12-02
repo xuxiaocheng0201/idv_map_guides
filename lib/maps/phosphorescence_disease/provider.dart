@@ -157,7 +157,12 @@ enum PhosphorescenceDiseaseNightmareWorlds implements BaseWorldsEnums {
   map12,
   map13,
   map14,
-  map15;
+  map15,
+  map16,
+  map17,
+  map18,
+  map19,
+  map20;
 
   int get _assertIndex => switch (this) {
     PhosphorescenceDiseaseNightmareWorlds.map1 => 1,
@@ -175,6 +180,11 @@ enum PhosphorescenceDiseaseNightmareWorlds implements BaseWorldsEnums {
     PhosphorescenceDiseaseNightmareWorlds.map13 => 13,
     PhosphorescenceDiseaseNightmareWorlds.map14 => 14,
     PhosphorescenceDiseaseNightmareWorlds.map15 => 15,
+    PhosphorescenceDiseaseNightmareWorlds.map16 => 16,
+    PhosphorescenceDiseaseNightmareWorlds.map17 => 17,
+    PhosphorescenceDiseaseNightmareWorlds.map18 => 18,
+    PhosphorescenceDiseaseNightmareWorlds.map19 => 19,
+    PhosphorescenceDiseaseNightmareWorlds.map20 => 20,
   };
 }
 
