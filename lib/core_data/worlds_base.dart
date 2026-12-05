@@ -20,6 +20,7 @@ abstract class WorldsProvider<W extends BaseWorldsEnums> {
   String worldAssets(W world);
   EntranceFeature inferEntranceFeature(World world, EntranceType entrance);
   ({int minX, int maxX, int minY, int maxY})? entranceThumbnail(W world, EntranceType entrance) => null;
+  bool get supportsEntranceTravel => false;
   NavigateArguments navigateArguments(World world, EntranceType entrance);
   NavigateDoubleArguments navigateDoubleArguments(World world, EntranceType entrance1, EntranceType entrance2) {
     final origin1 = navigateArguments(world, entrance1);
@@ -30,19 +31,34 @@ abstract class WorldsProvider<W extends BaseWorldsEnums> {
       resources: origin1.resources,
       exits: origin1.exits,
       keyResource: origin1.keyResource,
-      defaultWeight: origin1.defaultWeight,
+      entranceLinks: origin1.entranceLinks,
+      weights: origin1.weights.copyWith(waitingWeight: origin1.weights.normalWeight + 1),
     );
   }
   String precomputedNavigateAssets(W world) => '${worldAssets(world)}.navigator';
   List<NavigateArguments> preloadNavigateArguments(World world) => validEntrances.expand((e) {
     final origin = navigateArguments(world, e);
-    return [origin, origin.copyWith(exits: <Node>{})];
+    final variants = [origin, origin.copyWith(exits: <Node>{})];
+    if (origin.entranceLinks.isNotEmpty) {
+      variants.addAll([
+        for (final variant in List<NavigateArguments>.of(variants))
+          variant.copyWith(entranceLinks: const <(Node, Node), int>{}),
+      ]);
+    }
+    return variants;
   }).toList();
   String precomputedNavigateDoubleAssets(W world) => '${worldAssets(world)}.navigator.double';
   List<NavigateDoubleArguments> preloadNavigateDoubleArguments(World world) => validEntrances.expand((a) {
     return validEntrances.expand((b) {
       final origin = navigateDoubleArguments(world, a, b);
-      return [origin, origin.copyWith(exits: <Node>{})];
+      final variants = [origin, origin.copyWith(exits: <Node>{})];
+      if (origin.entranceLinks.isNotEmpty) {
+        variants.addAll([
+          for (final variant in List<NavigateDoubleArguments>.of(variants))
+            variant.copyWith(entranceLinks: const <(Node, Node), int>{}),
+        ]);
+      }
+      return variants;
     });
   }).toList();
 }

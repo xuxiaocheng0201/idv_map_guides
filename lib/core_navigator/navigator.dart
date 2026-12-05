@@ -7,6 +7,7 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:idv_map_guides/core/data.dart';
 import 'package:idv_map_guides/core/serde.dart';
 import 'package:idv_map_guides/core/world.dart';
+import 'package:idv_map_guides/core_navigator/graph.dart';
 import 'package:idv_map_guides/core_navigator/serde.dart';
 import 'package:squadron/squadron.dart';
 
@@ -21,12 +22,35 @@ abstract class KeyResource with _$KeyResource {
   factory KeyResource({
     required Node position,
     required Node transport,
-    @Default(1) int keyResourceWeight,
   }) = _KeyResource;
 }
 
 extension NodeIdentify on Node {
   String get identify => '${layer.index}.$x.$y';
+}
+
+@freezed
+abstract class NavigateWeights with _$NavigateWeights {
+  const NavigateWeights._();
+
+  const factory NavigateWeights({
+    /// 关键资源已取得（或地图没有关键资源）时的普通移动
+    @Default(1) int normalWeight,
+    /// 关键资源尚未取得时的移动，越大越倾向于先拿关键资源
+    @Default(1) int keyResourceWeight,
+    /// 双人模式下，队友在关键资源点等待时的移动
+    @Default(1) int waitingWeight,
+  }) = _NavigateWeights;
+
+  String get identify => '$normalWeight/$keyResourceWeight/$waitingWeight';
+
+  NavigateWeights normalized() => NavigateWeights(
+    normalWeight: max(1, normalWeight),
+    keyResourceWeight: max(1, keyResourceWeight),
+    waitingWeight: max(1, waitingWeight),
+  );
+
+  int get minimumWeight => min(normalWeight, min(keyResourceWeight, waitingWeight));
 }
 
 @freezed
@@ -37,20 +61,20 @@ abstract class NavigateArguments with _$NavigateArguments {
     required Set<Node> resources,
     required Set<Node> exits,
     KeyResource? keyResource,
-    @Default(<(Node, Node), int>{}) Map<(Node, Node), int> entrancesLength,
-    @Default(1) int defaultWeight,
+    @Default(<(Node, Node), int>{}) Map<(Node, Node), int> entranceLinks,
+    @Default(NavigateWeights()) NavigateWeights weights,
   }) = _NavigateArguments;
 
   String get identify =>
       '${start.identify}'
       '/${resources.sorted(Comparable.compare).map((node) => node.identify).join(',')}'
       '/${exits.sorted(Comparable.compare).map((node) => node.identify).join(",")}'
-      '/${keyResource == null ? 'null' : '${keyResource!.position.identify},${keyResource!.transport.identify},${keyResource!.keyResourceWeight}'}'
-      '/${entrancesLength.entries.sorted(compareSequentially([
+      '/${keyResource == null ? 'null' : '${keyResource!.position.identify},${keyResource!.transport.identify}'}'
+      '/${entranceLinks.entries.sorted(compareSequentially([
         compare<MapEntry<(Node, Node), int>>((e) => e.key.$1),
         compare<MapEntry<(Node, Node), int>>((e) => e.key.$2),
       ])).map((e) => '${e.key.$1.identify},${e.key.$2.identify},${e.value}').join('|')}'
-      '/$defaultWeight';
+      '/${weights.identify}';
 }
 
 /// 不可变的有序 [int] 集合，预计算 hashCode
@@ -183,40 +207,16 @@ List<Node> navigate(World world, NavigateArguments arguments) {
   if (keyResource != null && !arguments.resources.contains(keyResource.position)) {
     keyResource = null;
   }
+  final weights = arguments.weights.normalized();
+  final normalWeight = weights.normalWeight;
+  final keyResourceWeight = keyResource == null ? normalWeight : weights.keyResourceWeight;
 
-  // 1. 构建所有可通行节点的列表和索引映射
+  // 1. 构建可通行节点图
 
-  // 节点列表与映射
-  final nodes = <Node>[];
-  final nodeToIndex = <Node, int>{};
-  for (final layer in world.map.keys) {
-    for (int x = world.minX; x <= world.maxX; x++) {
-      for (int y = world.minY; y <= world.maxY; y++) {
-        final cell = world.cell(layer, x, y);
-        if (cell != null && cell.structureId != null) {
-          final node = Node(layer, x, y);
-          nodeToIndex[node] = nodes.length;
-          nodes.add(node);
-        }
-      }
-    }
-  }
-  final n = nodes.length;
-  if (n == 0) return [];
-  // 关键资源点和权重
-  int? keyTransportNodeIndex;
-  int defaultWeight = arguments.defaultWeight;
-  int keyResourceWeight = defaultWeight;
-  if (keyResource != null) {
-    keyTransportNodeIndex = nodeToIndex[keyResource.transport]!;
-    keyResourceWeight = keyResource.keyResourceWeight;
-  }
-  assert(keyResourceWeight >= defaultWeight);
-  // 出口
-  final exitNodeIndexes = <int>{};
-  for (final e in arguments.exits) {
-    exitNodeIndexes.add(nodeToIndex[e]!);
-  }
+  final graph = NavigationGraph.build(world, entranceLinks: arguments.entranceLinks);
+  if (graph.isEmpty) return [];
+  final keyTransportNodeIndex = keyResource == null ? null : graph.indexOf(keyResource.transport);
+  final exitNodeIndexes = arguments.exits.map(graph.indexOf).toSet();
 
   // 2. 构建地标图，简化原地图（入口+资源点）
 
@@ -224,7 +224,6 @@ List<Node> navigate(World world, NavigateArguments arguments) {
   final landmarkNodes = <Node>[];
   final landmarkToIndex = <Node, int>{};
   int addLandmark(Node node) {
-    assert(nodeToIndex.containsKey(node));
     if (!landmarkToIndex.containsKey(node)) {
       landmarkToIndex[node] = landmarkNodes.length;
       landmarkNodes.add(node);
@@ -237,95 +236,18 @@ List<Node> navigate(World world, NavigateArguments arguments) {
   for (final r in arguments.resources) {
     addLandmark(r);
   }
-  final k = landmarkNodes.length;
   /// 获取地标索引对应的节点索引
-  int getLandmarkNode(int landmarkIndex) => nodeToIndex[landmarkNodes[landmarkIndex]]!;
+  int getLandmarkNode(int landmarkIndex) => graph.indexOf(landmarkNodes[landmarkIndex]);
   // 关键资源点
-  int? keyPositionLandmark;
-  if (keyResource != null) {
-    keyPositionLandmark = landmarkToIndex[keyResource.position]!;
-  }
+  final keyPositionLandmark = keyResource == null ? null : landmarkToIndex[keyResource.position]!;
+  // 地标点总数
+  final k = landmarkNodes.length;
 
   // 3. 计算地标图的邻接矩阵
 
-  // 有向邻接表
-  final adj = List.generate(n, (_) => <(int, int)>[]); // adj[u]=(v,cost)
-  for (int i = 0; i < n; i++) {
-    final u = nodes[i];
-    void add(Node v) {
-      final vi = nodeToIndex[v]!;
-      adj[i].add((vi, 1));
-    }
-    final cell = world.cell(u.layer, u.x, u.y)!;
-    // 楼梯
-    switch (cell.info.isStair) {
-      case null:
-      case StairTransport.nothing:
-        break;
-      case StairTransport.goUp:
-        add(Node(u.layer.up()!, u.x, u.y));
-        break;
-      case StairTransport.goDown:
-        add(Node(u.layer.down()!, u.x, u.y));
-        break;
-    }
-    // 平面移动
-    for (final direction in Direction.values) {
-      final (dx, dy) = direction.dxy;
-      final nx = u.x + dx;
-      final ny = u.y + dy;
-      final neighbor = world.cell(u.layer, nx, ny);
-      if (neighbor == null) continue;
-      switch (cell.info.getEdgeType(direction)) {
-        case EdgeType.nothing:
-          if (neighbor.structureId == cell.structureId) {
-            add(Node(u.layer, nx, ny));
-          }
-          break;
-        case EdgeType.door:
-          if (neighbor.structureId != null && neighbor.info.getEdgeType(direction.rotate(Rotation.cw180)) == EdgeType.door) {
-            add(Node(u.layer, nx, ny));
-          }
-          break;
-        case EdgeType.innerWall:
-          break;
-        case EdgeType.hole:
-          add(Node(u.layer.down()!, nx, ny));
-          break;
-      }
-    }
-  }
-  for (final entry in arguments.entrancesLength.entries) {
-    // 出入口间的移动
-    final u = entry.key.$1;
-    final v = entry.key.$2;
-    final w = entry.value;
-    adj[nodeToIndex[u]!].add((nodeToIndex[v]!, w));
-  }
   // 地标图有向邻接矩阵
-  /// 计算从 [start] 这一 Node 出发，到其他所有 node 的最短路线
-  ({List<int?> dist, List<int?> parent}) dijkstraNodeToNodes(int start) {
-    final List<int?> dist = List<int?>.filled(n, null);
-    final List<int?> parent = List<int?>.filled(n, null);
-    final pq = PriorityQueue<(int, int)>(compare<(int, int)>((p) => p.$2)); // 元素为 (v, cost)
-    dist[start] = 0;
-    pq.add((start, 0));
-    while (pq.isNotEmpty) {
-      final (u, du) = pq.removeFirst();
-      if (dist[u] != null && du > dist[u]!) continue;
-      for (final (v, w) in adj[u]) {
-        final nd = du + w;
-        if (dist[v] == null || nd < dist[v]!) {
-          dist[v] = nd;
-          parent[v] = u;
-          pq.add((v, nd));
-        }
-      }
-    }
-    return (dist: dist, parent: parent);
-  }
   final distParentLandmarks = List<({List<int?> dist, List<int?> parent})>.generate(
-    k, (landmarkIndex) => dijkstraNodeToNodes(landmarkIndex == keyPositionLandmark ? keyTransportNodeIndex! : getLandmarkNode(landmarkIndex)), // (从关键资源点出发即从传送后资源点出发)
+    k, (landmarkIndex) => graph.distancesFrom(landmarkIndex == keyPositionLandmark ? keyTransportNodeIndex! : getLandmarkNode(landmarkIndex)), // (从关键资源点出发即从传送后资源点出发)
   );
   // 地标 i 到地标 j 的最短距离
   final distLandmarks = List<List<int?>>.generate(
@@ -390,10 +312,10 @@ List<Node> navigate(World world, NavigateArguments arguments) {
       bool keyed = keyResource == null || p.first == keyPositionLandmark;
       for (int i = 0; i + 1 < p.length; i++) {
         final d = distLandmarks[p[i]][p[i + 1]]!;
-        total += d * (keyed ? defaultWeight : keyResourceWeight);
+        total += d * (keyed ? normalWeight : keyResourceWeight);
         if (!keyed && p[i + 1] == keyPositionLandmark) keyed = true;
       }
-      total += distLandmarkExit[p.last] * defaultWeight;
+      total += distLandmarkExit[p.last] * normalWeight;
       return total;
     }
     var bestPath = List<int>.from(path);
@@ -429,7 +351,7 @@ List<Node> navigate(World world, NavigateArguments arguments) {
     final distKey = distLandmarks[startLandmark][keyPositionLandmark];
     final result = greedy(keyPositionLandmark, ResourceSet.singleton(startLandmark).add(keyPositionLandmark));
     if (distKey != null && result != null) {
-      greedyCost = distKey * keyResourceWeight + result.dist * defaultWeight;
+      greedyCost = distKey * keyResourceWeight + result.dist * normalWeight;
       greedyPath = <int>[startLandmark, ...result.path];
       final improved = twoOpt(greedyPath, 2);
       greedyCost = improved.dist;
@@ -439,7 +361,7 @@ List<Node> navigate(World world, NavigateArguments arguments) {
     // 不存在关键资源点/起点就是关键资源点(直接传送)，直接收集所有资源
     final result = greedy(startLandmark, ResourceSet.singleton(startLandmark));
     if (result != null) {
-      greedyCost = result.dist * defaultWeight;
+      greedyCost = result.dist * normalWeight;
       greedyPath = result.path;
       final improved = twoOpt(greedyPath, 1);
       greedyCost = improved.dist;
@@ -515,12 +437,12 @@ List<Node> navigate(World world, NavigateArguments arguments) {
     int lbCity;
     if (keyResource == null || transported) {
       // 无关键资源或已传送
-      lbCity = distLandmarkExit[current] * defaultWeight;
+      lbCity = distLandmarkExit[current] * normalWeight;
       for (int r = 0; r < k; r++) {
         if (arrived.contains(r)) continue;
         final distCurrentR = distLandmarks[current][r];
         if (distCurrentR == null) return null;
-        final cost = (distCurrentR + distLandmarkExit[r]) * defaultWeight;
+        final cost = (distCurrentR + distLandmarkExit[r]) * normalWeight;
         if (cost > lbCity) lbCity = cost;
       }
     } else {
@@ -529,15 +451,15 @@ List<Node> navigate(World world, NavigateArguments arguments) {
       final distCurrentKey = distLandmarks[current][keyLandmark];
       if (distCurrentKey == null) return null;
       final distKeyExit = distLandmarkExit[keyLandmark];
-      lbCity = distCurrentKey * keyResourceWeight + distKeyExit * defaultWeight;
+      lbCity = distCurrentKey * keyResourceWeight + distKeyExit * normalWeight;
       for (int r = 0; r < k; r++) {
         if (r == keyLandmark || arrived.contains(r)) continue;
         final distCurrentR = distLandmarks[current][r];
         final distRKey = distLandmarks[r][keyLandmark];
         final distKeyR = distLandmarks[keyLandmark][r];
         final distRExit = distLandmarkExit[r];
-        final collectBefore = (distCurrentR == null || distRKey == null) ? null : (distCurrentR + distRKey) * keyResourceWeight + distKeyExit * defaultWeight;
-        final collectAfter = distKeyR == null ? null : distCurrentKey * keyResourceWeight + (distKeyR + distRExit) * defaultWeight;
+        final collectBefore = (distCurrentR == null || distRKey == null) ? null : (distCurrentR + distRKey) * keyResourceWeight + distKeyExit * normalWeight;
+        final collectAfter = distKeyR == null ? null : distCurrentKey * keyResourceWeight + (distKeyR + distRExit) * normalWeight;
         final cost = minOfTwo(collectBefore, collectAfter);
         if (cost == null) return null;
         if (cost > lbCity) lbCity = cost;
@@ -546,7 +468,7 @@ List<Node> navigate(World world, NavigateArguments arguments) {
     if (bestCost != null && g + lbCity >= bestCost) return lbCity;
     final distMst = mst(current, arrived);
     if (distMst == null) return null;
-    final lbMst = distMst * defaultWeight;
+    final lbMst = distMst * weights.minimumWeight;
     return max(lbCity, lbMst);
   }
 
@@ -590,7 +512,7 @@ List<Node> navigate(World world, NavigateArguments arguments) {
     final current = state.current;
     final arrived = state.arrived;
     final transported = state.transported;
-    final weight = (keyResource == null || transported) ? defaultWeight : keyResourceWeight;
+    final weight = (keyResource == null || transported) ? normalWeight : keyResourceWeight;
     // 资源全收集，到出口，更新上界
     if (arrived.length == k) {
       final dist = distLandmarkExit[current];
@@ -681,7 +603,7 @@ List<Node> navigate(World world, NavigateArguments arguments) {
     }
   }
   // 返回原始节点路线
-  return pathIndexes.map((i) => nodes[i]).toList();
+  return pathIndexes.map(graph.nodeAt).toList();
 }
 
 @SquadronService(baseUrl: '~/workers')

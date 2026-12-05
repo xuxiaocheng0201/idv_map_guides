@@ -12,19 +12,39 @@ extension KeyResourceSerde on KeyResource {
   static KeyResource? unpackNullable(Unpacker unpacker, WorldCodec codec) {
     final len = unpacker.unpackListLength();
     if (len == 0) return null;
-    if (len != 3) throw FormatException();
+    if (len != 2) throw FormatException();
     final position = NodeSerde.unpack(unpacker, codec);
     final transport = NodeSerde.unpack(unpacker, codec);
-    final keyResourceWeight = unpacker.unpackInt();
-    if (keyResourceWeight == null) throw FormatException();
-    return KeyResource(position: position, transport: transport, keyResourceWeight: keyResourceWeight);
+    return KeyResource(position: position, transport: transport);
   }
 
   void pack(Packer packer, WorldCodec codec) {
-    packer.packListLength(3);
+    packer.packListLength(2);
     position.pack(packer, codec);
     transport.pack(packer, codec);
+  }
+}
+
+extension NavigateWeightsSerde on NavigateWeights {
+  static NavigateWeights unpack(Unpacker unpacker) {
+    final len = unpacker.unpackListLength();
+    if (len != 3) throw FormatException();
+    final normalWeight = unpacker.unpackInt();
+    final keyResourceWeight = unpacker.unpackInt();
+    final waitingWeight = unpacker.unpackInt();
+    if (normalWeight == null || keyResourceWeight == null || waitingWeight == null) throw FormatException();
+    return NavigateWeights(
+      normalWeight: normalWeight,
+      keyResourceWeight: keyResourceWeight,
+      waitingWeight: waitingWeight,
+    );
+  }
+
+  void pack(Packer packer) {
+    packer.packListLength(3);
+    packer.packInt(normalWeight);
     packer.packInt(keyResourceWeight);
+    packer.packInt(waitingWeight);
   }
 }
 
@@ -46,9 +66,9 @@ extension NavigateArgumentsSerde on NavigateArguments {
       exits.add(exit);
     }
     final keyResource = KeyResourceSerde.unpackNullable(unpacker, codec);
-    final entrancesLength = unpacker.unpackMapLength();
+    final entranceLinks = unpacker.unpackMapLength();
     final entrances = <(Node, Node), int>{};
-    for (int i = 0; i < entrancesLength; i++) {
+    for (int i = 0; i < entranceLinks; i++) {
       final len = unpacker.unpackListLength();
       if (len != 2) throw FormatException();
       final u = NodeSerde.unpack(unpacker, codec);
@@ -57,15 +77,14 @@ extension NavigateArgumentsSerde on NavigateArguments {
       if (w == null) throw FormatException();
       entrances[(u, v)] = w;
     }
-    final defaultWeight = unpacker.unpackInt();
-    if (defaultWeight == null) throw FormatException();
+    final weights = NavigateWeightsSerde.unpack(unpacker);
     return NavigateArguments(
       start: start,
       resources: resources,
       exits: exits,
       keyResource: keyResource,
-      entrancesLength: entrances,
-      defaultWeight: defaultWeight,
+      entranceLinks: entrances,
+      weights: weights,
     );
   }
 
@@ -87,7 +106,7 @@ extension NavigateArgumentsSerde on NavigateArguments {
     } else {
       keyResource!.pack(packer, codec);
     }
-    final entrances = entrancesLength.entries.sorted(compareSequentially([
+    final entrances = entranceLinks.entries.sorted(compareSequentially([
       compare<MapEntry<(Node, Node), int>>((e) => e.key.$1),
       compare<MapEntry<(Node, Node), int>>((e) => e.key.$2),
     ]));
@@ -98,7 +117,7 @@ extension NavigateArgumentsSerde on NavigateArguments {
       entry.key.$2.pack(packer, codec);
       packer.packInt(entry.value);
     }
-    packer.packInt(defaultWeight);
+    weights.pack(packer);
   }
 }
 
@@ -170,7 +189,7 @@ Uint8List serializePrecomputedNavigatePath(String worldHash, Map<NavigateArgumen
 extension NavigateDoubleArgumentsSerde on NavigateDoubleArguments {
   static NavigateDoubleArguments unpack(Unpacker unpacker, WorldCodec codec) {
     final len = unpacker.unpackListLength();
-    if (len != 8) throw FormatException();
+    if (len != 7) throw FormatException();
     final start1 = NodeSerde.unpack(unpacker, codec);
     final start2 = NodeSerde.unpack(unpacker, codec);
     final resourcesLen = unpacker.unpackListLength();
@@ -186,9 +205,9 @@ extension NavigateDoubleArgumentsSerde on NavigateDoubleArguments {
       exits.add(exit);
     }
     final keyResource = KeyResourceSerde.unpackNullable(unpacker, codec);
-    final entrancesLength = unpacker.unpackMapLength();
+    final entranceLinks = unpacker.unpackMapLength();
     final entrances = <(Node, Node), int>{};
-    for (int i = 0; i < entrancesLength; i++) {
+    for (int i = 0; i < entranceLinks; i++) {
       final len = unpacker.unpackListLength();
       if (len != 2) throw FormatException();
       final u = NodeSerde.unpack(unpacker, codec);
@@ -197,23 +216,20 @@ extension NavigateDoubleArgumentsSerde on NavigateDoubleArguments {
       if (w == null) throw FormatException();
       entrances[(u, v)] = w;
     }
-    final defaultWeight = unpacker.unpackInt();
-    final transportWaitingWeight = unpacker.unpackInt();
-    if (defaultWeight == null || transportWaitingWeight == null) throw FormatException();
+    final weights = NavigateWeightsSerde.unpack(unpacker);
     return NavigateDoubleArguments(
       start1: start1,
       start2: start2,
       resources: resources,
       exits: exits,
       keyResource: keyResource,
-      entrancesLength: entrances,
-      defaultWeight: defaultWeight,
-      transportWaitingWeight: transportWaitingWeight,
+      entranceLinks: entrances,
+      weights: weights,
     );
   }
 
   void pack(Packer packer, WorldCodec codec) {
-    packer.packListLength(8);
+    packer.packListLength(7);
     start1.pack(packer, codec);
     start2.pack(packer, codec);
     final resources = this.resources.sorted();
@@ -231,7 +247,7 @@ extension NavigateDoubleArgumentsSerde on NavigateDoubleArguments {
     } else {
       keyResource!.pack(packer, codec);
     }
-    final entrances = entrancesLength.entries.sorted(compareSequentially([
+    final entrances = entranceLinks.entries.sorted(compareSequentially([
       compare<MapEntry<(Node, Node), int>>((e) => e.key.$1),
       compare<MapEntry<(Node, Node), int>>((e) => e.key.$2),
     ]));
@@ -242,8 +258,7 @@ extension NavigateDoubleArgumentsSerde on NavigateDoubleArguments {
       entry.key.$2.pack(packer, codec);
       packer.packInt(entry.value);
     }
-    packer.packInt(defaultWeight);
-    packer.packInt(transportWaitingWeight);
+    weights.pack(packer);
   }
 }
 

@@ -83,7 +83,7 @@ EntranceFeature _inferEntranceFeature(World world, TheBringerOfDoomEntranceType 
   };
 }
 
-int _entrancesLength(TheBringerOfDoomEntranceType from, TheBringerOfDoomEntranceType to) {
+int _entranceLinks(TheBringerOfDoomEntranceType from, TheBringerOfDoomEntranceType to) {
   return switch (from) {
     TheBringerOfDoomEntranceType.main => switch (to) {
       TheBringerOfDoomEntranceType.main => 0,
@@ -117,14 +117,24 @@ NavigateArguments _navigateArguments(World world, TheBringerOfDoomEntranceType e
     final node = Node(entry.key.layer, entry.value.x, entry.value.y);
     exitNodes[entry.key as TheBringerOfDoomEntranceType] = node;
   }
-  final entrancesLength = <(Node, Node), int>{};
+  final entranceLinks = <(Node, Node), int>{};
   for (final from in exitNodes.entries) {
     for (final to in exitNodes.entries) {
       if (from.key == to.key) continue;
-      entrancesLength[(from.value, to.value)] = _entrancesLength(from.key, to.key);
+      entranceLinks[(from.value, to.value)] = _entranceLinks(from.key, to.key);
     }
   }
-  return NavigateArguments(start: startNode, resources: resources, exits: exitNodes.values.toSet(), entrancesLength: entrancesLength);
+  return NavigateArguments(
+    start: startNode,
+    resources: resources,
+    exits: exitNodes.values.toSet(),
+    entranceLinks: entranceLinks,
+    weights: const NavigateWeights(
+      normalWeight: 1,
+      keyResourceWeight: 2,
+      waitingWeight: 2,
+    ),
+  );
 }
 
 enum TheBringerOfDoomNoviceWorlds implements BaseWorldsEnums {
@@ -140,6 +150,7 @@ class TheBringerOfDoomNoviceWorldsProvider extends WorldsProvider<TheBringerOfDo
   @override List<EntranceType> get validEntrances => const <EntranceType>[TheBringerOfDoomEntranceType.main];
   @override String worldAssets(TheBringerOfDoomNoviceWorlds world) => 'world.data';
   @override EntranceFeature inferEntranceFeature(World world, EntranceType entrance) => _inferEntranceFeature(world, entrance as TheBringerOfDoomEntranceType);
+  @override bool get supportsEntranceTravel => true;
   @override NavigateArguments navigateArguments(World world, EntranceType entrance) => _navigateArguments(world, entrance as TheBringerOfDoomEntranceType);
 }
 
@@ -194,6 +205,7 @@ class TheBringerOfDoomEasyWorldsProvider extends WorldsProvider<TheBringerOfDoom
   @override List<EntranceType> get validEntrances => const <EntranceType>[TheBringerOfDoomEntranceType.main, TheBringerOfDoomEntranceType.sideGround];
   @override String worldAssets(TheBringerOfDoomEasyWorlds world) => 'world_${world._assets}.data';
   @override EntranceFeature inferEntranceFeature(World world, EntranceType entrance) => _inferEntranceFeature(world, entrance as TheBringerOfDoomEntranceType);
+  @override bool get supportsEntranceTravel => true;
   @override NavigateArguments navigateArguments(World world, EntranceType entrance) => _navigateArguments(world, entrance as TheBringerOfDoomEntranceType);
 }
 
@@ -270,6 +282,7 @@ class TheBringerOfDoomHardWorldsProvider extends WorldsProvider<TheBringerOfDoom
   @override List<EntranceType> get validEntrances => const <EntranceType>[TheBringerOfDoomEntranceType.main, TheBringerOfDoomEntranceType.sideGround, TheBringerOfDoomEntranceType.sideSecond];
   @override String worldAssets(TheBringerOfDoomHardWorlds world) => 'world_${world._assets}.data';
   @override EntranceFeature inferEntranceFeature(World world, EntranceType entrance) => _inferEntranceFeature(world, entrance as TheBringerOfDoomEntranceType);
+  @override bool get supportsEntranceTravel => true;
   @override NavigateArguments navigateArguments(World world, EntranceType entrance) => _navigateArguments(world, entrance as TheBringerOfDoomEntranceType);
 }
 
@@ -340,6 +353,7 @@ class TheBringerOfDoomNightmareWorldsProvider extends WorldsProvider<TheBringerO
   @override List<EntranceType> get validEntrances => const <EntranceType>[TheBringerOfDoomEntranceType.main, TheBringerOfDoomEntranceType.sideSecond];
   @override String worldAssets(TheBringerOfDoomNightmareWorlds world) => 'world_${world._assets}.data';
   @override EntranceFeature inferEntranceFeature(World world, EntranceType entrance) => _inferEntranceFeature(world, entrance as TheBringerOfDoomEntranceType);
+  @override bool get supportsEntranceTravel => true;
   @override
   NavigateArguments navigateArguments(World world, EntranceType entrance) {
     final origin = _navigateArguments(world, entrance as TheBringerOfDoomEntranceType);
@@ -355,8 +369,15 @@ class TheBringerOfDoomNightmareWorldsProvider extends WorldsProvider<TheBringerO
       }
     }
     final alterNode = world.entranceNode(TheBringerOfDoomEntranceType.alterBasement)!;
-    final keyResource = KeyResource(position: museRoomNode!, transport: alterNode, keyResourceWeight: 3);
-    return origin.copyWith(keyResource: keyResource, defaultWeight: 2);
+    final keyResource = KeyResource(position: museRoomNode!, transport: alterNode);
+    return origin.copyWith(
+      keyResource: keyResource,
+      weights: const NavigateWeights(
+        normalWeight: 2,
+        keyResourceWeight: 3,
+        waitingWeight: 2,
+      ),
+    );
   }
   @override
   List<NavigateArguments> preloadNavigateArguments(World world) {
@@ -372,8 +393,12 @@ class TheBringerOfDoomNightmareWorldsProvider extends WorldsProvider<TheBringerO
       resources: origin1.resources,
       exits: origin1.exits,
       keyResource: origin1.keyResource,
-      defaultWeight: 2,
-      transportWaitingWeight: 3,
+      entranceLinks: origin1.entranceLinks,
+      weights: const NavigateWeights(
+        normalWeight: 2,
+        keyResourceWeight: 3,
+        waitingWeight: 3,
+      ),
     );
   }
   @override
