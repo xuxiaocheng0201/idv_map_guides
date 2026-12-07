@@ -6,6 +6,8 @@ import 'package:idv_map_guides/core/world.dart';
 import 'package:idv_map_guides/core_data/l10n.dart';
 import 'package:idv_map_guides/core_data/worlds.dart';
 import 'package:idv_map_guides/core_data/worlds_base.dart';
+import 'package:idv_map_guides/core_navigator/navigator.dart';
+import 'package:idv_map_guides/core_navigator/navigator_double.dart';
 import 'package:idv_map_guides/core_navigator/setting.dart';
 import 'package:idv_map_guides/generated/l10n.dart';
 import 'package:idv_map_guides/painter/painter_common.dart';
@@ -17,7 +19,7 @@ class WorldListPageArguments {
   final WorldsManager<BaseWorldsEnums> manager;
   final List<BaseWorldsEnums> worlds;
   final EntranceType entrance;
-  final DefaultNavigateSettings settings;
+  final NavigateSettings settings;
   const WorldListPageArguments({required this.manager, required this.worlds, required this.entrance, required this.settings});
 
   @override
@@ -29,8 +31,8 @@ class WorldListPageArguments {
 enum _NavigateEditMode {
   none,
   start,
-  resource,
   start2,
+  resource,
 }
 
 enum _NavigatePathView {
@@ -52,7 +54,7 @@ class _WorldListPageState extends State<WorldListPage> {
   List<BaseWorldsEnums> get worlds => widget.arguments.worlds;
   List<GroundLayer> get layers => manager.provider.allLayers;
   EntranceType get entrance => widget.arguments.entrance;
-  DefaultNavigateSettings get _defaultNavigateSettings => widget.arguments.settings;
+  NavigateSettings get _defaultNavigateSettings => widget.arguments.settings;
 
   int _currentWorldIndex = 0;
   int _currentLayerIndex = 0;
@@ -60,10 +62,11 @@ class _WorldListPageState extends State<WorldListPage> {
 
   bool _navigateMode = true;
   bool _showNavigateProperties = true;
-  bool _navigateDouble = false;
-  _NavigateEditMode _navigateEditMode = _NavigateEditMode.none;
   _NavigatePathView _navigatePathView = _NavigatePathView.both;
-  final Map<BaseWorldsEnums, UnionNavigateArguments> _navigateArguments = <BaseWorldsEnums, UnionNavigateArguments>{};
+  _NavigateEditMode _navigateEditMode = _NavigateEditMode.none;
+  final Map<BaseWorldsEnums, NavigateSettings> _navigateSettings = <BaseWorldsEnums, NavigateSettings>{};
+
+  NavigateSettings get _currentSettings => _navigateSettings[_currentWorld]!;
 
   bool _isFullscreen = false;
 
@@ -118,7 +121,9 @@ class _WorldListPageState extends State<WorldListPage> {
   @override
   void initState() {
     super.initState();
-    _navigateDouble = _defaultNavigateSettings.useDouble;
+    for (final world in worlds) {
+      _navigateSettings[world] = _defaultNavigateSettings;
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _startView();
     });
@@ -189,21 +194,22 @@ class _WorldListPageState extends State<WorldListPage> {
             }
             final world = snapshot.requireData;
             final layer = layers[_currentLayerIndex];
-            final navigateArguments = _navigateMode ? _navigateArguments.putIfAbsent(_currentWorld, () {
-              return UnionNavigateArguments.fromProvider(
-                provider: manager.provider,
-                world: world,
-                setting: _defaultNavigateSettings,
-                defaultEntrance: entrance,
-              );
-            }) : null;
+            final settings = _currentSettings;
+            final navigateArguments = _navigateMode
+                ? UnionNavigateArguments(
+                    provider: manager.provider,
+                    world: world,
+                    defaultEntrance: entrance,
+                  )
+                : null;
+            final oneArguments = navigateArguments?.oneArgument(settings);
+            final doubleArguments = navigateArguments?.twoArgument(settings);
+            final navigateDouble = settings.useDouble;
             Future<dynamic>? navigationFuture;
-            if (_navigateMode && navigateArguments != null) {
-              if (_navigateDouble) {
-                navigationFuture = manager.getNavigateDoubleResult(_currentWorld, navigateArguments.twoArgument);
-              } else {
-                navigationFuture = manager.getNavigateResult(_currentWorld, navigateArguments.oneArgument);
-              }
+            if (navigateArguments != null) {
+              navigationFuture = navigateDouble
+                  ? manager.getNavigateDoubleResult(_currentWorld, doubleArguments!)
+                  : manager.getNavigateResult(_currentWorld, oneArguments!);
             }
             return FutureBuilder(
               initialData: null,
@@ -212,7 +218,7 @@ class _WorldListPageState extends State<WorldListPage> {
                 List<Node>? path1;
                 List<Node>? path2;
                 final data = asyncSnapshot.data;
-                if (_navigateDouble) {
+                if (navigateDouble) {
                   if (data is ({List<Node> path1, List<Node> path2})) {
                     path1 = data.path1;
                     path2 = data.path2;
@@ -221,14 +227,15 @@ class _WorldListPageState extends State<WorldListPage> {
                   if (data is List<Node>) path1 = data;
                 }
                 final loading = asyncSnapshot.connectionState != ConnectionState.done;
+                final resources = navigateDouble ? doubleArguments?.resources : oneArguments?.resources;
                 Widget buildLayerPaint(GroundLayer layer, bool auto) {
-                  final hidePath1 = _navigateDouble && _navigatePathView == _NavigatePathView.path2;
-                  final hidePath2 = _navigateDouble && _navigatePathView == _NavigatePathView.path1;
+                  final hidePath1 = navigateDouble && _navigatePathView == _NavigatePathView.path2;
+                  final hidePath2 = navigateDouble && _navigatePathView == _NavigatePathView.path1;
                   return _WorldLayerPaint(
                     world: world,
                     layer: layer,
                     auto: auto,
-                    resources: navigateArguments?.resources ?? <Node>{},
+                    resources: resources ?? <Node>{},
                     path: hidePath1 ? null : path1,
                     path2: hidePath2 ? null : path2,
                     onCellTap: _navigateMode ? (tapLayer, x, y) => _handleNavigateCellTap(world, tapLayer, x, y) : null,
@@ -308,6 +315,8 @@ class _WorldListPageState extends State<WorldListPage> {
                             child: _buildNavigateProperties(
                               context,
                               world,
+                              oneArguments,
+                              doubleArguments,
                               path1,
                               path2,
                               loading,
@@ -357,38 +366,110 @@ class _WorldListPageState extends State<WorldListPage> {
     _switchView((_currentWorldIndex + (reverse ? -1 : 1) + len) % len);
   }
 
+  Set<Node> _structureResources(World world, int structureId) {
+    final placed = world.structures[structureId];
+    if (placed == null) return <Node>{};
+    final result = <Node>{};
+    for (final position in placed.placedCells) {
+      final node = Node(placed.layer, position.x, position.y);
+      if (world.resources.contains(node)) result.add(node);
+    }
+    return result;
+  }
+
+  Set<int> _structureResourceGroupIds(World world, int structureId) {
+    final placed = world.structures[structureId];
+    if (placed == null) return <int>{};
+    final ids = <int>{structureId};
+    final name = placed.structure.name;
+    String? counterpart;
+    if (name.endsWith('_lower')) {
+      counterpart = '${name.substring(0, name.length - '_lower'.length)}_upper';
+    } else if (name.endsWith('_upper')) {
+      counterpart = '${name.substring(0, name.length - '_upper'.length)}_lower';
+    }
+    if (counterpart != null) {
+      for (final entry in world.structures.entries) {
+        final other = entry.value;
+        if (other.structure.name != counterpart) continue;
+        if (other.layer.index == placed.layer.index) continue;
+        if (other.originX != placed.originX || other.originY != placed.originY) continue;
+        ids.add(entry.key);
+      }
+    }
+    return ids;
+  }
+
+  Set<Node> _structureResourceGroup(World world, int structureId) {
+    final clicked = _structureResources(world, structureId);
+    if (clicked.isEmpty) return <Node>{};
+    final result = Set<Node>.of(clicked);
+    for (final id in _structureResourceGroupIds(world, structureId)) {
+      if (id == structureId) continue;
+      result.addAll(_structureResources(world, id));
+    }
+    return result;
+  }
+
   void _handleNavigateCellTap(World world, GroundLayer layer, int x, int y) {
-    if (!_navigateMode) return;
+    if (!_navigateMode || _navigateEditMode == _NavigateEditMode.none) return;
     final cell = world.cell(layer, x, y);
     if (cell == null || cell.structureId == null) return;
-    final currentArguments = _navigateArguments[_currentWorld]!;
+    final settings = _currentSettings;
     switch (_navigateEditMode) {
       case _NavigateEditMode.none:
         break;
       case _NavigateEditMode.start:
-        setState(() => _navigateArguments[_currentWorld] = currentArguments.copyWith(start: Node(layer, x, y)));
+        setState(() => _navigateSettings[_currentWorld] = settings.copyWith(overrideStart: Node(layer, x, y)));
         break;
       case _NavigateEditMode.start2:
-        setState(() => _navigateArguments[_currentWorld] = currentArguments.copyWith(start2: Node(layer, x, y)));
+        setState(() => _navigateSettings[_currentWorld] = settings.copyWith(overrideStart2: Node(layer, x, y)));
         break;
       case _NavigateEditMode.resource:
-        final node = Node(layer, x, y);
-        final resources = Set<Node>.of(currentArguments.resources);
-        if (!resources.remove(node)) {
-          resources.add(node);
-        } // FIXME: optimize
-        setState(() => _navigateArguments[_currentWorld] = currentArguments.copyWith(resources: resources));
+        final groupIds = _structureResourceGroupIds(world, cell.structureId!);
+        final targets = _structureResourceGroup(world, cell.structureId!);
+        final selected = Set<Node>.of(settings.resolveResources(world.resources));
+        if (targets.isEmpty) {
+          final manual = selected.where((node) {
+            if (world.resources.contains(node)) return false;
+            final structureId = world.cell(node.layer, node.x, node.y)?.structureId;
+            return structureId != null && groupIds.contains(structureId);
+          }).toSet();
+          if (manual.isEmpty) {
+            selected.add(Node(layer, x, y));
+          } else {
+            selected.removeAll(manual);
+          }
+        } else if (targets.every(selected.contains)) {
+          selected.removeAll(targets);
+        } else {
+          selected.addAll(targets);
+        }
+        setState(() => _navigateSettings[_currentWorld] = settings.copyWith(useResources: true, overrideResources: selected));
         break;
     }
   }
 
-  Widget _buildNavigateProperties(BuildContext context, World world, List<Node>? path1, List<Node>? path2, bool loading) {
-    final origin = UnionNavigateArguments.fromProvider(provider: manager.provider, world: world, setting: _defaultNavigateSettings, defaultEntrance: entrance);
-    final current = _navigateArguments[_currentWorld]!;
+  Widget _buildNavigateProperties(
+    BuildContext context,
+    World world,
+    NavigateArguments? oneArguments,
+    NavigateDoubleArguments? doubleArguments,
+    List<Node>? path1,
+    List<Node>? path2,
+    bool loading,
+  ) {
+    final settings = _currentSettings;
+    final origin = manager.provider.navigateArguments(world, settings.startEntrance ?? entrance);
+    final selectedResources = settings.resolveResources(origin.resources);
+    final hasKeyResource = origin.keyResource != null && selectedResources.contains(origin.keyResource!.position);
+    final resourceCount = settings.useDouble
+        ? doubleArguments?.resources.length ?? 0
+        : oneArguments?.resources.length ?? 0;
     final editingStart = _navigateEditMode == _NavigateEditMode.start;
     final editingStart2 = _navigateEditMode == _NavigateEditMode.start2;
     final editingResource = _navigateEditMode == _NavigateEditMode.resource;
-    void update(UnionNavigateArguments arguments) => setState(() => _navigateArguments[_currentWorld] = arguments);
+    void update(NavigateSettings value) => setState(() => _navigateSettings[_currentWorld] = value);
     void toggleEdit(_NavigateEditMode mode) => setState(() => _navigateEditMode = _navigateEditMode == mode ? _NavigateEditMode.none : mode);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -400,12 +481,12 @@ class _WorldListPageState extends State<WorldListPage> {
           icon: Icons.people_alt,
           title: S.of(context).worldsNavigateDoubleMode,
           trailing: Switch(
-            value: _navigateDouble,
+            value: settings.useDouble,
             materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            onChanged: (value) => setState(() => _navigateDouble = value),
+            onChanged: (value) => update(settings.copyWith(useDouble: value)),
           ),
         ),
-        if (_navigateDouble)
+        if (settings.useDouble)
           _buildNavigateCard(
             context,
             icon: Icons.visibility_outlined,
@@ -444,10 +525,10 @@ class _WorldListPageState extends State<WorldListPage> {
           context,
           icon: Icons.flag,
           title: S.of(context).worldsNavigateStartNode,
-          value: S.of(context).worldsNavigateStartNodeValue(
-            layerLabel(context, current.start.layer),
-            current.start.x,
-            current.start.y,
+          value: oneArguments == null ? null : S.of(context).worldsNavigateStartNodeValue(
+            layerLabel(context, oneArguments.start.layer),
+            oneArguments.start.x,
+            oneArguments.start.y,
           ),
           selected: editingStart,
           actions: [
@@ -464,19 +545,19 @@ class _WorldListPageState extends State<WorldListPage> {
               context,
               icon: Icons.restart_alt,
               tooltip: S.of(context).worldsNavigateReset,
-              onPressed: () => update(current.copyWith(start: origin.start)),
+              onPressed: () => update(settings.copyWith(overrideStart: null)),
             ),
           ],
         ),
-        if (_navigateDouble)
+        if (settings.useDouble)
           _buildNavigateCard(
             context,
             icon: Icons.flag_outlined,
             title: S.of(context).worldsNavigateDoubleStartNode,
-            value: S.of(context).worldsNavigateStartNodeValue(
-              layerLabel(context, current.start2.layer),
-              current.start2.x,
-              current.start2.y,
+            value: doubleArguments == null ? null : S.of(context).worldsNavigateStartNodeValue(
+              layerLabel(context, doubleArguments.start2.layer),
+              doubleArguments.start2.x,
+              doubleArguments.start2.y,
             ),
             selected: editingStart2,
             actions: [
@@ -493,7 +574,7 @@ class _WorldListPageState extends State<WorldListPage> {
                 context,
                 icon: Icons.restart_alt,
                 tooltip: S.of(context).worldsNavigateReset,
-                onPressed: () => update(current.copyWith(start2: origin.start2)),
+                onPressed: () => update(settings.copyWith(overrideStart2: null)),
               ),
             ],
           ),
@@ -501,7 +582,7 @@ class _WorldListPageState extends State<WorldListPage> {
           context,
           icon: Icons.inventory,
           title: S.of(context).worldsNavigateResource,
-          value: S.of(context).worldsNavigateResourceValue(current.resources.length),
+          value: S.of(context).worldsNavigateResourceValue(resourceCount),
           selected: editingResource,
           actions: [
             _buildIconAction(
@@ -517,27 +598,25 @@ class _WorldListPageState extends State<WorldListPage> {
               context,
               icon: Icons.restart_alt,
               tooltip: S.of(context).worldsNavigateReset,
-              onPressed: () => update(current.copyWith(resources: origin.resources)),
+              onPressed: () => update(settings.copyWith(useResources: true, overrideResources: null)),
             ),
             _buildIconAction(
               context,
               icon: Icons.clear_all,
               tooltip: S.of(context).worldsNavigateResourceClear,
-              onPressed: () => update(current.copyWith(resources: <Node>{})),
+              onPressed: () => update(settings.copyWith(useResources: true, overrideResources: <Node>{})),
             ),
           ],
         ),
-        if (origin.keyResource != null)
+        if (hasKeyResource)
           _buildNavigateCard(
             context,
             icon: Icons.key,
             title: S.of(context).worldsNavigateKeyResource,
             trailing: Switch(
-              value: current.keyResource != null,
+              value: settings.useKeyResource,
               materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              onChanged: (value) => update(
-                current.copyWith(keyResource: value ? origin.keyResource : null),
-              ),
+              onChanged: (value) => update(settings.copyWith(useKeyResource: value)),
             ),
           ),
         _buildNavigateCard(
@@ -545,18 +624,16 @@ class _WorldListPageState extends State<WorldListPage> {
           icon: Icons.exit_to_app,
           title: S.of(context).worldsNavigateExit,
           trailing: Switch(
-            value: current.exits.isNotEmpty,
+            value: settings.useExits,
             materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            onChanged: (value) => update(
-              current.copyWith(exits: value ? origin.exits : <Node>{}),
-            ),
+            onChanged: (value) => update(settings.copyWith(useExits: value)),
           ),
         ),
         _buildNavigateCard(
           context,
           icon: Icons.route_outlined,
           title: S.of(context).worldsNavigatePathLength,
-          value: loading ? null : _navigateDouble
+          value: loading ? null : settings.useDouble
             ? '${path1?.length ?? 0} / ${path2?.length ?? 0}'
             : '${path1?.length ?? 0}',
           trailing: loading ? const SizedBox(

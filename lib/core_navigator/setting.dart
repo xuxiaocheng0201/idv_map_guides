@@ -20,7 +20,16 @@ abstract class NavigateSettings with _$NavigateSettings {
     // 双人模式
     @Default(false) bool useDouble,
     EntranceType? startEntrance2,
+    // 覆盖值
+    Node? overrideStart,
+    Node? overrideStart2,
+    Set<Node>? overrideResources,
   }) = _NavigateSettings;
+
+  Set<Node> resolveResources(Set<Node> defaults) {
+    if (!useResources) return <Node>{};
+    return overrideResources ?? defaults;
+  }
 }
 
 @freezed
@@ -37,8 +46,8 @@ abstract class UnionNavigateArguments with _$UnionNavigateArguments {
     final startEntrance = setting.startEntrance ?? defaultEntrance;
     final origin = provider.navigateArguments(world, startEntrance);
     return NavigateArguments(
-      start: origin.start,
-      resources: setting.useResources ? origin.resources : <Node>{},
+      start: setting.overrideStart ?? origin.start,
+      resources: setting.resolveResources(origin.resources),
       exits: setting.useExits ? origin.exits : <Node>{},
       keyResource: setting.useKeyResource ? origin.keyResource : null,
       entranceLinks: setting.allowEntranceTravel ? origin.entranceLinks : <(Node, Node), int>{},
@@ -51,9 +60,9 @@ abstract class UnionNavigateArguments with _$UnionNavigateArguments {
     final startEntrance2 = setting.startEntrance2 ?? startEntrance1;
     final origin = provider.navigateDoubleArguments(world, startEntrance1, startEntrance2);
     return NavigateDoubleArguments(
-      start1: origin.start1,
-      start2: origin.start2,
-      resources: setting.useResources ? origin.resources : <Node>{},
+      start1: setting.overrideStart ?? origin.start1,
+      start2: setting.overrideStart2 ?? origin.start2,
+      resources: setting.resolveResources(origin.resources),
       exits: setting.useExits ? origin.exits : <Node>{},
       keyResource: setting.useKeyResource ? origin.keyResource : null,
       entranceLinks: setting.allowEntranceTravel ? origin.entranceLinks : <(Node, Node), int>{},

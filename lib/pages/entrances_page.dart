@@ -40,7 +40,7 @@ class _EntranceFeaturePageState extends State<EntranceFeaturePage> with SingleTi
   bool _loadError = false;
   final Map<EntranceType, SplayTreeMap<EntranceFeature, LinkedHashMap<BoolList, List<BaseWorldsEnums>>>> _worlds = {};
 
-  DefaultNavigateSettings _defaultNavigateSettings = DefaultNavigateSettings();
+  NavigateSettings _defaultNavigateSettings = NavigateSettings();
   bool _showNavigateProperties = false;
 
   @override
