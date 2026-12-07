@@ -18,7 +18,7 @@ Future<bool> isWorldUpToDate(
   String expectedHash,
   WorldCodec codec,
 ) async {
-  final file = File('${root.path}/assets/maps/${type.assets}/${difficulty.assets}/$name.precomputed');
+  final file = File(precomputedAssetPath(root, type, difficulty, name));
   if (!await file.exists()) return false;
   try {
     final content = await file.readAsBytes();

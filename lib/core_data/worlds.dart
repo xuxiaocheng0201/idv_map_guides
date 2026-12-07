@@ -31,6 +31,18 @@ class WorldsManager<W extends BaseWorldsEnums> {
     return Uint8List.sublistView(await rootBundle.load('assets/maps/${provider.type.assets}/${provider.difficulty.assets}/$file'));
   }
 
+  Future<Uint8List> _loadPrecomputedAssets(String file) async {
+    Sentry.addBreadcrumb(Breadcrumb(
+      message: 'loadPrecomputedAssets',
+      data: {
+        'type': provider.type.assets,
+        'difficulty': provider.difficulty.assets,
+        'file': file,
+      },
+    ));
+    return Uint8List.sublistView(await rootBundle.load('assets/navigator/${provider.type.assets}/${provider.difficulty.assets}/$file'));
+  }
+
   final Cache cache = Cache();
   Future<T> _fetchWithCache<T>({required String key, required Future<T> Function() fetch, String? debugLabel}) async {
     final result = await cache.get(
@@ -51,7 +63,7 @@ class WorldsManager<W extends BaseWorldsEnums> {
         if (result.stackTrace == null) throw result.error;
         if (kDebugMode) {
           final message = debugLabel ?? key;
-          print('error when get `$message`');
+          print('error when get `$message`: ${result.error}');
         }
         Error.throwWithStackTrace(result.error, result.stackTrace!);
     }
@@ -85,7 +97,7 @@ class WorldsManager<W extends BaseWorldsEnums> {
       await _fetchWithCache(
         key: 'precomputed/navigate/${world.index}',
         fetch: () async {
-          final data = await _loadAssets('${provider.precomputedNavigateAssets(world)}.precomputed');
+          final data = await _loadPrecomputedAssets('${provider.precomputedNavigateAssets(world)}.precomputed');
           if (data.isEmpty) throw FormatException();
           final (_, paths) = deserializePrecomputedNavigatePath(data, provider.codec);
           for (final entry in paths.entries) {
@@ -109,7 +121,7 @@ class WorldsManager<W extends BaseWorldsEnums> {
       await _fetchWithCache(
         key: 'precomputed/navigate_double/${world.index}',
         fetch: () async {
-          final data = await _loadAssets('${provider.precomputedNavigateDoubleAssets(world)}.precomputed');
+          final data = await _loadPrecomputedAssets('${provider.precomputedNavigateDoubleAssets(world)}.precomputed');
           if (data.isEmpty) throw FormatException();
           final (_, paths) = deserializePrecomputedNavigateDoublePath(data, provider.codec);
           for (final entry in paths.entries) {

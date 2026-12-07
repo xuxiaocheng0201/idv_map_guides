@@ -47,6 +47,11 @@ flutter:
     - assets/maps/the_bringer_of_doom/hard/
     - assets/maps/the_bringer_of_doom/nightmare/
     - assets/maps/phosphorescence_disease/nightmare/
+    - assets/navigator/the_bringer_of_doom/novice/
+    - assets/navigator/the_bringer_of_doom/easy/
+    - assets/navigator/the_bringer_of_doom/hard/
+    - assets/navigator/the_bringer_of_doom/nightmare/
+    - assets/navigator/phosphorescence_disease/nightmare/
 
 sentry:
   upload_debug_symbols: true

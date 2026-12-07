@@ -17,9 +17,14 @@ Future<Uint8List> readAsset(Directory root, WorldType type, WorldDifficulty diff
   return Uint8List.fromList(await file.readAsBytes());
 }
 
+String precomputedAssetPath(Directory root, WorldType type, WorldDifficulty difficulty, String name) {
+  return '${root.path}/assets/navigator/${type.assets}/${difficulty.assets}/$name.precomputed';
+}
+
 Future<void> writeAsset(Directory root, WorldType type, WorldDifficulty difficulty, String name, Uint8List data) async {
-  final path = '${root.path}/assets/maps/${type.assets}/${difficulty.assets}/$name.precomputed';
-  await File(path).writeAsBytes(data);
+  final file = File(precomputedAssetPath(root, type, difficulty, name));
+  await file.parent.create(recursive: true);
+  await file.writeAsBytes(data);
 }
 
 String computeWorldHash(Uint8List structuresBytes, Uint8List worldBytes) {
@@ -36,7 +41,7 @@ Future<bool> isWorldUpToDate(
   String expectedHash,
   WorldCodec codec,
 ) async {
-  final file = File('${root.path}/assets/maps/${type.assets}/${difficulty.assets}/$name.precomputed');
+  final file = File(precomputedAssetPath(root, type, difficulty, name));
   if (!await file.exists()) return false;
   try {
     final content = await file.readAsBytes();
