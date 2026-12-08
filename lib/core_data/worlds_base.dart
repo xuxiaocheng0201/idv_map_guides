@@ -11,6 +11,7 @@ abstract interface class BaseWorldsEnums implements Enum {
 }
 
 abstract class WorldsProvider<W extends BaseWorldsEnums> {
+  const WorldsProvider();
   WorldType get type;
   WorldDifficulty get difficulty;
   WorldCodec get codec;

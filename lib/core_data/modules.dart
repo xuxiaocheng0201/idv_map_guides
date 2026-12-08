@@ -14,18 +14,18 @@ WorldCodec worldCodecFor(WorldType type) => switch (type) {
 WorldsProvider<BaseWorldsEnums>? worldsProviderFor(WorldType type, WorldDifficulty difficulty) {
   return switch (type) {
     WorldType.theBringerOfDoom => switch (difficulty) {
-      WorldDifficulty.novice => TheBringerOfDoomNoviceWorldsProvider(),
-      WorldDifficulty.easy => TheBringerOfDoomEasyWorldsProvider(),
-      WorldDifficulty.normal => null, // TODO
-      WorldDifficulty.hard => TheBringerOfDoomHardWorldsProvider(),
-      WorldDifficulty.nightmare => TheBringerOfDoomNightmareWorldsProvider(),
+      WorldDifficulty.novice => const TheBringerOfDoomNoviceWorldsProvider(),
+      WorldDifficulty.easy => const TheBringerOfDoomEasyWorldsProvider(),
+      WorldDifficulty.normal => const TheBringerOfDoomNormalWorldsProvider(),
+      WorldDifficulty.hard => const TheBringerOfDoomHardWorldsProvider(),
+      WorldDifficulty.nightmare => const TheBringerOfDoomNightmareWorldsProvider(),
     },
     WorldType.phosphorescenceDisease => switch (difficulty) {
       WorldDifficulty.novice => null,
       WorldDifficulty.easy => null,
       WorldDifficulty.normal => null, // TODO
       WorldDifficulty.hard => null, // TODO
-      WorldDifficulty.nightmare => PhosphorescenceDiseaseWorldsNightmareProvider(),
+      WorldDifficulty.nightmare => const PhosphorescenceDiseaseWorldsNightmareProvider(),
     },
   };
 }

@@ -204,6 +204,7 @@ enum PhosphorescenceDiseaseNightmareWorlds implements BaseWorldsEnums {
 }
 
 class PhosphorescenceDiseaseWorldsNightmareProvider extends WorldsProvider<PhosphorescenceDiseaseNightmareWorlds> {
+  const PhosphorescenceDiseaseWorldsNightmareProvider();
   @override WorldType get type => WorldType.phosphorescenceDisease;
   @override WorldDifficulty get difficulty => WorldDifficulty.nightmare;
   @override WorldCodec get codec => phosphorescenceDiseaseCodec;

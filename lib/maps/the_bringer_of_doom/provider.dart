@@ -142,6 +142,7 @@ enum TheBringerOfDoomNoviceWorlds implements BaseWorldsEnums {
 }
 
 class TheBringerOfDoomNoviceWorldsProvider extends WorldsProvider<TheBringerOfDoomNoviceWorlds> {
+  const TheBringerOfDoomNoviceWorldsProvider();
   @override WorldType get type => WorldType.theBringerOfDoom;
   @override WorldDifficulty get difficulty => WorldDifficulty.novice;
   @override WorldCodec get codec => theBringerOfDoomCodec;
@@ -197,6 +198,7 @@ enum TheBringerOfDoomEasyWorlds implements BaseWorldsEnums {
 }
 
 class TheBringerOfDoomEasyWorldsProvider extends WorldsProvider<TheBringerOfDoomEasyWorlds> {
+  const TheBringerOfDoomEasyWorldsProvider();
   @override WorldType get type => WorldType.theBringerOfDoom;
   @override WorldDifficulty get difficulty => WorldDifficulty.easy;
   @override WorldCodec get codec => theBringerOfDoomCodec;
@@ -252,6 +254,7 @@ enum TheBringerOfDoomNormalWorlds implements BaseWorldsEnums {
 }
 
 class TheBringerOfDoomNormalWorldsProvider extends WorldsProvider<TheBringerOfDoomNormalWorlds> {
+  const TheBringerOfDoomNormalWorldsProvider();
   @override WorldType get type => WorldType.theBringerOfDoom;
   @override WorldDifficulty get difficulty => WorldDifficulty.normal;
   @override WorldCodec get codec => theBringerOfDoomCodec;
@@ -329,6 +332,7 @@ enum TheBringerOfDoomHardWorlds implements BaseWorldsEnums {
 }
 
 class TheBringerOfDoomHardWorldsProvider extends WorldsProvider<TheBringerOfDoomHardWorlds> {
+  const TheBringerOfDoomHardWorldsProvider();
   @override WorldType get type => WorldType.theBringerOfDoom;
   @override WorldDifficulty get difficulty => WorldDifficulty.hard;
   @override WorldCodec get codec => theBringerOfDoomCodec;
@@ -400,6 +404,7 @@ enum TheBringerOfDoomNightmareWorlds implements BaseWorldsEnums {
 }
 
 class TheBringerOfDoomNightmareWorldsProvider extends WorldsProvider<TheBringerOfDoomNightmareWorlds> {
+  const TheBringerOfDoomNightmareWorldsProvider();
   @override WorldType get type => WorldType.theBringerOfDoom;
   @override WorldDifficulty get difficulty => WorldDifficulty.nightmare;
   @override WorldCodec get codec => theBringerOfDoomCodec;

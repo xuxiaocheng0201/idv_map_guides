@@ -7,12 +7,11 @@ import 'package:idv_map_guides/core/data.dart';
 import 'package:idv_map_guides/core/serde.dart';
 import 'package:idv_map_guides/core/world.dart';
 import 'package:idv_map_guides/core_data/classification.dart';
+import 'package:idv_map_guides/core_data/modules.dart';
 import 'package:idv_map_guides/core_data/worlds_base.dart';
 import 'package:idv_map_guides/core_navigator/navigator.dart';
 import 'package:idv_map_guides/core_navigator/navigator_double.dart';
 import 'package:idv_map_guides/core_navigator/serde.dart';
-import 'package:idv_map_guides/maps/phosphorescence_disease/provider.dart';
-import 'package:idv_map_guides/maps/the_bringer_of_doom/provider.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 
 class WorldsManager<W extends BaseWorldsEnums> {
@@ -173,24 +172,12 @@ class WorldsManager<W extends BaseWorldsEnums> {
   }
 }
 
-final _theBringerOfDoomNovice = WorldsManager(provider: TheBringerOfDoomNoviceWorldsProvider());
-final _theBringerOfDoomEasy = WorldsManager(provider: TheBringerOfDoomEasyWorldsProvider());
-final _theBringerOfDoomHard = WorldsManager(provider: TheBringerOfDoomHardWorldsProvider());
-final _theBringerOfDoomNightmare = WorldsManager(provider: TheBringerOfDoomNightmareWorldsProvider());
-final _phosphorescenceDiseaseNightmare = WorldsManager(provider: PhosphorescenceDiseaseWorldsNightmareProvider());
+final _worldsManagers = <WorldType, Map<WorldDifficulty, WorldsManager<BaseWorldsEnums>>>{};
 
 WorldsManager<BaseWorldsEnums>? getWorldsManager(WorldType type, WorldDifficulty difficulty) {
-  return switch (type) {
-    WorldType.theBringerOfDoom => switch (difficulty) {
-      WorldDifficulty.novice => _theBringerOfDoomNovice,
-      WorldDifficulty.easy => _theBringerOfDoomEasy,
-      WorldDifficulty.normal => null,
-      WorldDifficulty.hard => _theBringerOfDoomHard,
-      WorldDifficulty.nightmare => _theBringerOfDoomNightmare,
-    },
-    WorldType.phosphorescenceDisease => switch (difficulty) {
-      WorldDifficulty.nightmare => _phosphorescenceDiseaseNightmare,
-      _ => null,
-    },
-  }?..preload();
+  final provider = worldsProviderFor(type, difficulty);
+  if (provider == null) return null;
+  return _worldsManagers.putIfAbsent(type, () => <WorldDifficulty, WorldsManager<BaseWorldsEnums>>{})
+    .putIfAbsent(difficulty, () => WorldsManager(provider: provider))
+    ..preload();
 }
