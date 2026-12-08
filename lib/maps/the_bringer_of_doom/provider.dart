@@ -209,6 +209,61 @@ class TheBringerOfDoomEasyWorldsProvider extends WorldsProvider<TheBringerOfDoom
   @override NavigateArguments navigateArguments(World world, EntranceType entrance) => _navigateArguments(world, entrance as TheBringerOfDoomEntranceType);
 }
 
+enum TheBringerOfDoomNormalWorlds implements BaseWorldsEnums {
+  northT,
+  northConcave,
+  northRed,
+  northRedDiagonal,
+  southL,
+  southBarb,
+  eastL,
+  eastFlatHammer,
+  eastHammer,
+  westC,
+  westT,
+  westY,
+  westZ,
+  westCactus,
+  westCross,
+  westCornor,
+  westPots,
+  westFork;
+
+  String get _assets => switch (this) {
+    northT => 'north_t',
+    northConcave => 'north_concave',
+    northRed => 'north_red',
+    northRedDiagonal => 'north_red_diagonal',
+    southL => 'south_l',
+    southBarb => 'south_barb',
+    eastL => 'east_l',
+    eastFlatHammer => 'east_flat_hammer',
+    eastHammer => 'east_hammer',
+    westC => 'west_c',
+    westT => 'west_t',
+    westY => 'west_y',
+    westZ => 'west_z',
+    westCactus => 'west_cactus',
+    westCross => 'west_cross',
+    westCornor => 'west_cornor',
+    westPots => 'west_pots',
+    westFork => 'west_fork',
+  };
+}
+
+class TheBringerOfDoomNormalWorldsProvider extends WorldsProvider<TheBringerOfDoomNormalWorlds> {
+  @override WorldType get type => WorldType.theBringerOfDoom;
+  @override WorldDifficulty get difficulty => WorldDifficulty.normal;
+  @override WorldCodec get codec => theBringerOfDoomCodec;
+  @override List<TheBringerOfDoomNormalWorlds> get allWorlds => TheBringerOfDoomNormalWorlds.values;
+  @override List<GroundLayer> get allLayers => const <GroundLayer>[TheBringerOfDoomLayer.ground, TheBringerOfDoomLayer.second];
+  @override List<EntranceType> get validEntrances => const <EntranceType>[TheBringerOfDoomEntranceType.main, TheBringerOfDoomEntranceType.sideGround, TheBringerOfDoomEntranceType.sideSecond];
+  @override String worldAssets(TheBringerOfDoomNormalWorlds world) => 'world_${world._assets}.data';
+  @override EntranceFeature inferEntranceFeature(World world, EntranceType entrance) => _inferEntranceFeature(world, entrance as TheBringerOfDoomEntranceType);
+  @override bool get supportsEntranceTravel => true;
+  @override NavigateArguments navigateArguments(World world, EntranceType entrance) => _navigateArguments(world, entrance as TheBringerOfDoomEntranceType);
+}
+
 enum TheBringerOfDoomHardWorlds implements BaseWorldsEnums {
   north1,
   north1Sofa,

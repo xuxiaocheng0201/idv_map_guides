@@ -79,6 +79,29 @@ extension TheBringerOfDoomEasyWorldsL10n on TheBringerOfDoomEasyWorlds {
   };
 }
 
+extension TheBringerOfDoomNormalWorldsL10n on TheBringerOfDoomNormalWorlds {
+  String label(BuildContext context) => switch (this) {
+    TheBringerOfDoomNormalWorlds.northT => S.of(context).worldTheBringerOfDoomNormalNorthT,
+    TheBringerOfDoomNormalWorlds.northConcave => S.of(context).worldTheBringerOfDoomNormalNorthConcave,
+    TheBringerOfDoomNormalWorlds.northRed => S.of(context).worldTheBringerOfDoomNormalNorthRed,
+    TheBringerOfDoomNormalWorlds.northRedDiagonal => S.of(context).worldTheBringerOfDoomNormalNorthRedDiagonal,
+    TheBringerOfDoomNormalWorlds.southL => S.of(context).worldTheBringerOfDoomNormalSouthL,
+    TheBringerOfDoomNormalWorlds.southBarb => S.of(context).worldTheBringerOfDoomNormalSouthBarb,
+    TheBringerOfDoomNormalWorlds.eastL => S.of(context).worldTheBringerOfDoomNormalEastL,
+    TheBringerOfDoomNormalWorlds.eastFlatHammer => S.of(context).worldTheBringerOfDoomNormalEastFlatHammer,
+    TheBringerOfDoomNormalWorlds.eastHammer => S.of(context).worldTheBringerOfDoomNormalEastHammer,
+    TheBringerOfDoomNormalWorlds.westC => S.of(context).worldTheBringerOfDoomNormalWestC,
+    TheBringerOfDoomNormalWorlds.westT => S.of(context).worldTheBringerOfDoomNormalWestT,
+    TheBringerOfDoomNormalWorlds.westY => S.of(context).worldTheBringerOfDoomNormalWestY,
+    TheBringerOfDoomNormalWorlds.westZ => S.of(context).worldTheBringerOfDoomNormalWestZ,
+    TheBringerOfDoomNormalWorlds.westCactus => S.of(context).worldTheBringerOfDoomNormalWestCactus,
+    TheBringerOfDoomNormalWorlds.westCross => S.of(context).worldTheBringerOfDoomNormalWestCross,
+    TheBringerOfDoomNormalWorlds.westCornor => S.of(context).worldTheBringerOfDoomNormalWestCornor,
+    TheBringerOfDoomNormalWorlds.westPots => S.of(context).worldTheBringerOfDoomNormalWestPots,
+    TheBringerOfDoomNormalWorlds.westFork => S.of(context).worldTheBringerOfDoomNormalWestFork,
+  };
+}
+
 extension TheBringerOfDoomHardWorldsL10n on TheBringerOfDoomHardWorlds {
   String label(BuildContext context) => switch (this) {
     TheBringerOfDoomHardWorlds.north1 => S.of(context).worldTheBringerOfDoomHardNorth1,

@@ -14,7 +14,7 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   intl: any
-  material_ui: ^1.12.0
+  material_ui: ^1.13.0
   package_info_plus: ^10.2.2
   sentry_flutter: ^10.7.0
   freezed_annotation: ^3.1.0
@@ -44,11 +44,13 @@ flutter:
   assets:
     - assets/maps/the_bringer_of_doom/novice/
     - assets/maps/the_bringer_of_doom/easy/
+    - assets/maps/the_bringer_of_doom/normal/
     - assets/maps/the_bringer_of_doom/hard/
     - assets/maps/the_bringer_of_doom/nightmare/
     - assets/maps/phosphorescence_disease/nightmare/
     - assets/navigator/the_bringer_of_doom/novice/
     - assets/navigator/the_bringer_of_doom/easy/
+    - assets/navigator/the_bringer_of_doom/normal/
     - assets/navigator/the_bringer_of_doom/hard/
     - assets/navigator/the_bringer_of_doom/nightmare/
     - assets/navigator/phosphorescence_disease/nightmare/

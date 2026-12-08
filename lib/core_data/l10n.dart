@@ -53,6 +53,7 @@ String entranceFeatureLabel(BuildContext context, EntranceFeature feature) {
 String worldLabel(BaseWorldsEnums world, BuildContext context) {
   if (world is TheBringerOfDoomNoviceWorlds) return world.label(context);
   if (world is TheBringerOfDoomEasyWorlds) return world.label(context);
+  if (world is TheBringerOfDoomNormalWorlds) return world.label(context);
   if (world is TheBringerOfDoomHardWorlds) return world.label(context);
   if (world is TheBringerOfDoomNightmareWorlds) return world.label(context);
   if (world is PhosphorescenceDiseaseNightmareWorlds) return world.label(context);
