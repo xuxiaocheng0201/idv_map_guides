@@ -54,6 +54,8 @@ class World {
   int _nextStructureId = 0;
   final Set<int> suspiciousStructures = <int>{};
   final Set<Node> resources = <Node>{};
+  final Set<Node> possibleResources = <Node>{};
+  Set<Node> get allResources => <Node>{...resources, ...possibleResources};
   final Map<String, Set<int>> rooms = <String, Set<int>>{};
 
   final Map<int, PlacedStructure> structures = <int, PlacedStructure>{};
@@ -170,7 +172,16 @@ class World {
       existing.structureTypeName = structured.structure.name;
       existing.isCorridor = structured.structure.isCorridor;
       existing.info = info.rotation(structured.rotation);
-      if (info.isResource) resources.add(Node(structured.layer, worldPosition.x, worldPosition.y));
+      switch (info.resourceType) {
+        case ResourceType.none:
+          break;
+        case ResourceType.guaranteed:
+          resources.add(Node(structured.layer, worldPosition.x, worldPosition.y));
+          break;
+        case ResourceType.possible:
+          possibleResources.add(Node(structured.layer, worldPosition.x, worldPosition.y));
+          break;
+      }
     }
     if (!structured.structure.isCorridor) rooms.putIfAbsent(structured.structure.name, () => <int>{}).add(structureId);
     if (structured.isSuspicious) suspiciousStructures.add(structureId);

@@ -134,6 +134,12 @@ enum EdgeType {
   hole,
 }
 
+enum ResourceType {
+  none,
+  guaranteed,
+  possible,
+}
+
 @freezed
 abstract class CellInfo with _$CellInfo {
   const CellInfo._();
@@ -143,7 +149,7 @@ abstract class CellInfo with _$CellInfo {
     @Default(EdgeType.nothing) EdgeType edgeEast,
     @Default(EdgeType.nothing) EdgeType edgeSouth,
     @Default(EdgeType.nothing) EdgeType edgeWest,
-    @Default(false) bool isResource,
+    @Default(ResourceType.none) ResourceType resourceType,
   }) = _CellInfo;
 
   @useResult

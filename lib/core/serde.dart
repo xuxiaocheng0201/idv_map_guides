@@ -289,17 +289,49 @@ extension EdgeTypeSerde on EdgeType {
   }
 }
 
+extension ResourceTypeSerde on ResourceType {
+  static ResourceType unpack(Unpacker unpacker) {
+    try {
+      // TODO: remove old format
+      final isResource = unpacker.unpackBool()!;
+      return isResource ? ResourceType.guaranteed : ResourceType.none;
+    } on FormatException {
+      // new format
+    }
+    return switch (unpacker.unpackInt()) {
+      0 => ResourceType.none,
+      1 => ResourceType.guaranteed,
+      2 => ResourceType.possible,
+      _ => throw FormatException(),
+    };
+  }
+
+  void pack(Packer packer) {
+    packer.packInt(switch (this) {
+      ResourceType.none => 0,
+      ResourceType.guaranteed => 1,
+      ResourceType.possible => 2,
+    });
+  }
+}
+
 extension CellInfoSerde on CellInfo {
   static CellInfo unpack(Unpacker unpacker) {
     final len = unpacker.unpackListLength();
     if (len != 6) throw FormatException();
+    final isStair = StairTransportSerde.unpackNullable(unpacker);
+    final edgeNorth = EdgeTypeSerde.unpack(unpacker);
+    final edgeEast = EdgeTypeSerde.unpack(unpacker);
+    final edgeSouth = EdgeTypeSerde.unpack(unpacker);
+    final edgeWest = EdgeTypeSerde.unpack(unpacker);
+    final resourceType = ResourceTypeSerde.unpack(unpacker);
     return CellInfo(
-      isStair: StairTransportSerde.unpackNullable(unpacker),
-      edgeNorth: EdgeTypeSerde.unpack(unpacker),
-      edgeEast: EdgeTypeSerde.unpack(unpacker),
-      edgeSouth: EdgeTypeSerde.unpack(unpacker),
-      edgeWest: EdgeTypeSerde.unpack(unpacker),
-      isResource: unpacker.unpackBool() ?? false,
+      isStair: isStair,
+      edgeNorth: edgeNorth,
+      edgeEast: edgeEast,
+      edgeSouth: edgeSouth,
+      edgeWest: edgeWest,
+      resourceType: resourceType,
     );
   }
 
@@ -314,7 +346,7 @@ extension CellInfoSerde on CellInfo {
     edgeEast.pack(packer);
     edgeSouth.pack(packer);
     edgeWest.pack(packer);
-    packer.packBool(isResource);
+    resourceType.pack(packer);
   }
 }
 
