@@ -71,7 +71,16 @@ class EditorStructurePainter extends CustomPainter {
     // 资源 / 楼梯
     for (final entry in structure.cells.entries) {
       final rect = cellRect(entry.key.x, entry.key.y);
-      if (entry.value.isResource) drawResource(canvas, rect, cellSize);
+      switch (entry.value.resourceType) {
+        case ResourceType.none:
+          break;
+        case ResourceType.guaranteed:
+          drawResource(canvas, rect, cellSize);
+          break;
+        case ResourceType.possible:
+          drawResource(canvas, rect, cellSize, possible: true);
+          break;
+      }
       if (entry.value.isStair != null) drawStair(canvas, rect, entry.value.isStair!, cellSize);
     }
     // 网格

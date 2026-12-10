@@ -54,7 +54,7 @@ void drawCellPath(Canvas canvas, Path path, bool isCorridor, double cellSize, bo
   canvas.drawPath(path, Paint()..color = color);
 }
 
-void drawResource(Canvas canvas, Rect rect, double cellSize) {
+void drawResource(Canvas canvas, Rect rect, double cellSize, {bool possible = false}) {
   final fillPaint = Paint()
     ..color = resourceColor
     ..style = PaintingStyle.fill;
@@ -63,8 +63,17 @@ void drawResource(Canvas canvas, Rect rect, double cellSize) {
     ..style = PaintingStyle.stroke
     ..strokeWidth = cellSize * 0.01;
   final radius = cellSize * 0.14;
-  canvas.drawCircle(rect.center, radius, fillPaint);
-  canvas.drawCircle(rect.center, radius, borderPaint);
+  if (possible) {
+    final ringPaint = Paint()
+      ..color = resourceColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = cellSize * 0.05;
+    canvas.drawCircle(rect.center, radius, ringPaint);
+    canvas.drawCircle(rect.center, radius, borderPaint);
+  } else {
+    canvas.drawCircle(rect.center, radius, fillPaint);
+    canvas.drawCircle(rect.center, radius, borderPaint);
+  }
 }
 
 void drawStair(Canvas canvas, Rect rect, StairTransport stair, double cellSize) {
@@ -290,8 +299,9 @@ void paintLayerCellDecorations(
       final cell = world.cell(layer, x, y);
       if (cell == null || cell.structureId == null) continue;
       final rect = cellRect(x, y);
-      final drawRes = shouldDrawResource?.call(x, y) ?? cell.info.isResource;
-      if (drawRes) drawResource(canvas, rect, cellSize);
+      final resourceType = cell.info.resourceType;
+      final drawRes = shouldDrawResource?.call(x, y) ?? (resourceType != ResourceType.none);
+      if (drawRes) drawResource(canvas, rect, cellSize, possible: resourceType == ResourceType.possible);
       if (cell.info.isStair != null) {
         drawStair(canvas, rect, cell.info.isStair!, cellSize);
       }
