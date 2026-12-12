@@ -9,6 +9,7 @@ import 'package:idv_map_guides/core_data/classification.dart';
 import 'package:idv_map_guides/core_data/modules.dart';
 import 'package:idv_map_guides/core_navigator/navigator.dart';
 import 'package:idv_map_guides/core_navigator/serde.dart';
+import 'package:idv_map_guides/core_navigator/setting.dart';
 
 Future<Uint8List> readAsset(Directory root, WorldType type, WorldDifficulty difficulty, String name) async {
   final path = '${root.path}/assets/maps/${type.assets}/${difficulty.assets}/$name';
@@ -52,6 +53,36 @@ Future<bool> isWorldUpToDate(
   }
 }
 
+List<NavigateArguments> generatePreloadArguments(UnionNavigateArguments arguments) {
+  final info = arguments.provider.navigateInfos(arguments.world);
+  final startEntranceOptions = arguments.provider.validEntrances;
+  final resourceScopeOptions = const <ResourceScope>[ResourceScope.guaranteed, ResourceScope.all];
+  final useExitsOptions = const <bool>[true, false];
+  final useKeyResourceOptions = info.keyResource == null ? const <bool>[true] : const <bool>[true, false];
+  final allowEntranceTravelOptions = info.entranceLinks.isEmpty ? const <bool>[true] : const <bool>[true, false];
+  final args = <NavigateArguments>[];
+  for (final startEntrance in startEntranceOptions) {
+    for (final resourceScope in resourceScopeOptions) {
+      for (final useExits in useExitsOptions) {
+        for (final useKeyResource in useKeyResourceOptions) {
+          for (final allowEntranceTravel in allowEntranceTravelOptions) {
+            args.add(arguments.oneArgument(
+              NavigateSettings(
+                startEntrance: startEntrance,
+                resourceScope: resourceScope,
+                useExits: useExits,
+                useKeyResource: useKeyResource,
+                allowEntranceTravel: allowEntranceTravel,
+              ),
+            ));
+          }
+        }
+      }
+    }
+  }
+  return args;
+}
+
 Future<void> main(List<String> args) async {
   final force = args.contains('--force') || args.contains('-f');
   final root = Directory.current;
@@ -79,7 +110,8 @@ Future<void> main(List<String> args) async {
         }
         stdout.writeln('[precompute] ($current/$total) ${type.name}/${difficulty.name}/$world 开始计算');
         final worldInstance = constructWorld(structures, deserializeWorld(worldBytes, codec));
-        final navigateArgs = provider.preloadNavigateArguments(worldInstance);
+        final arguments = UnionNavigateArguments(provider: provider, world: worldInstance, defaultEntrance: provider.validEntrances.first);
+        final navigateArgs = generatePreloadArguments(arguments);
         final paths = <NavigateArguments, List<Node>>{};
         for (int i = 0; i < navigateArgs.length; i++) {
           final arg = navigateArgs[i];

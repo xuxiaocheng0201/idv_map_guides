@@ -369,10 +369,11 @@ class _WorldListPageState extends State<WorldListPage> {
   Set<Node> _structureResources(World world, int structureId) {
     final placed = world.structures[structureId];
     if (placed == null) return <Node>{};
+    final resources = world.allResources;
     final result = <Node>{};
     for (final position in placed.placedCells) {
       final node = Node(placed.layer, position.x, position.y);
-      if (world.resources.contains(node)) result.add(node);
+      if (resources.contains(node)) result.add(node);
     }
     return result;
   }
@@ -428,10 +429,10 @@ class _WorldListPageState extends State<WorldListPage> {
       case _NavigateEditMode.resource:
         final groupIds = _structureResourceGroupIds(world, cell.structureId!);
         final targets = _structureResourceGroup(world, cell.structureId!);
-        final selected = Set<Node>.of(settings.resolveResources(world.resources));
+        final selected = Set<Node>.of(settings.resolveResources(world.resources, world.possibleResources));
         if (targets.isEmpty) {
           final manual = selected.where((node) {
-            if (world.resources.contains(node)) return false;
+            if (world.allResources.contains(node)) return false;
             final structureId = world.cell(node.layer, node.x, node.y)?.structureId;
             return structureId != null && groupIds.contains(structureId);
           }).toSet();
@@ -445,7 +446,7 @@ class _WorldListPageState extends State<WorldListPage> {
         } else {
           selected.addAll(targets);
         }
-        setState(() => _navigateSettings[_currentWorld] = settings.copyWith(useResources: true, overrideResources: selected));
+        setState(() => _navigateSettings[_currentWorld] = settings.copyWith(overrideResources: selected));
         break;
     }
   }
@@ -460,8 +461,8 @@ class _WorldListPageState extends State<WorldListPage> {
     bool loading,
   ) {
     final settings = _currentSettings;
-    final origin = manager.provider.navigateArguments(world, settings.startEntrance ?? entrance);
-    final selectedResources = settings.resolveResources(origin.resources);
+    final origin = manager.provider.navigateInfos(world);
+    final selectedResources = settings.resolveResources(origin.resources, origin.possibleResources);
     final hasKeyResource = origin.keyResource != null && selectedResources.contains(origin.keyResource!.position);
     final resourceCount = settings.useDouble
         ? doubleArguments?.resources.length ?? 0
@@ -598,15 +599,36 @@ class _WorldListPageState extends State<WorldListPage> {
               context,
               icon: Icons.restart_alt,
               tooltip: S.of(context).worldsNavigateReset,
-              onPressed: () => update(settings.copyWith(useResources: true, overrideResources: null)),
+              onPressed: () => update(settings.copyWith(resourceScope: ResourceScope.guaranteed, overrideResources: null)),
             ),
             _buildIconAction(
               context,
               icon: Icons.clear_all,
               tooltip: S.of(context).worldsNavigateResourceClear,
-              onPressed: () => update(settings.copyWith(useResources: true, overrideResources: <Node>{})),
+              onPressed: () => update(settings.copyWith(resourceScope: ResourceScope.none, overrideResources: <Node>{})),
             ),
           ],
+          body: SegmentedButton<ResourceScope>(
+            segments: [
+              ButtonSegment<ResourceScope>(value: ResourceScope.none, label: Text(S.of(context).entrancesNavigateSettingEmpty)),
+              ButtonSegment<ResourceScope>(value: ResourceScope.guaranteed, label: Text(S.of(context).worldsNavigateResourceGuaranteed)),
+              ButtonSegment<ResourceScope>(value: ResourceScope.all, label: Text(S.of(context).worldsNavigateResourceAll)),
+            ],
+            selected: {settings.resourceScope},
+            showSelectedIcon: false,
+            emptySelectionAllowed: false,
+            multiSelectionEnabled: false,
+            onSelectionChanged: (value) => update(settings.copyWith(resourceScope: value.first, overrideResources: null)),
+            style: const ButtonStyle(
+              visualDensity: VisualDensity.compact,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              minimumSize: WidgetStatePropertyAll(Size.zero),
+              padding: WidgetStatePropertyAll(
+                EdgeInsets.symmetric(horizontal: 4, vertical: 0),
+              ),
+              textStyle: WidgetStatePropertyAll(TextStyle(fontSize: 12)),
+            ),
+          ),
         ),
         if (hasKeyResource)
           _buildNavigateCard(
@@ -675,45 +697,54 @@ class _WorldListPageState extends State<WorldListPage> {
     String? value,
     bool selected = false,
     Widget? trailing,
+    Widget? body,
     List<Widget> actions = const <Widget>[],
   }) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-      child: Row(
-        children: [
-          Icon(icon, size: 18, color: selected ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.onSurfaceVariant),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text.rich(
-              TextSpan(
-                children: [
+    final header = Row(
+      children: [
+        Icon(icon, size: 18, color: selected ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.onSurfaceVariant),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(
+                  text: title,
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    fontWeight: selected ? FontWeight.w600 : null,
+                  ),
+                ),
+                if (value != null)
                   TextSpan(
-                    text: title,
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      fontWeight: selected ? FontWeight.w600 : null,
+                    text: '  $value',
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: selected ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),
-                  if (value != null)
-                    TextSpan(
-                      text: '  $value',
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: selected ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                ],
-              ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+              ],
             ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
           ),
-          if (actions.isNotEmpty) ...[
-            const SizedBox(width: 4),
-            for (final action in actions) action,
-          ],
-          if (trailing != null) ...[
-            const SizedBox(width: 4),
-            trailing,
-          ],
+        ),
+        if (actions.isNotEmpty) ...[
+          const SizedBox(width: 4),
+          for (final action in actions) action,
+        ],
+        if (trailing != null) ...[
+          const SizedBox(width: 4),
+          trailing,
+        ],
+      ],
+    );
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+      child: body == null ? header : Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          header,
+          const SizedBox(height: 6),
+          body,
         ],
       ),
     );

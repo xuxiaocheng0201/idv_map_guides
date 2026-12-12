@@ -199,17 +199,18 @@ class _EntranceFeaturePageState extends State<EntranceFeaturePage> with SingleTi
         _buildNavigateCard(
           context,
           icon: Icons.inventory,
-          title: S.of(context).worldsNavigateResource,
-          body: SegmentedButton<bool>(
+          title: S.of(context).worldsNavigateResourceScope,
+          body: SegmentedButton<ResourceScope>(
             segments: [
-              ButtonSegment<bool>(value: true, label: Text(S.of(context).entrancesNavigateSettingDefault)),
-              ButtonSegment<bool>(value: false, label: Text(S.of(context).entrancesNavigateSettingEmpty)),
+              ButtonSegment<ResourceScope>(value: ResourceScope.none, label: Text(S.of(context).entrancesNavigateSettingEmpty)),
+              ButtonSegment<ResourceScope>(value: ResourceScope.guaranteed, label: Text(S.of(context).worldsNavigateResourceGuaranteed)),
+              ButtonSegment<ResourceScope>(value: ResourceScope.all, label: Text(S.of(context).worldsNavigateResourceAll)),
             ],
-            selected: {settings.useResources},
+            selected: {settings.resourceScope},
             showSelectedIcon: false,
             emptySelectionAllowed: false,
             multiSelectionEnabled: false,
-            onSelectionChanged: (value) => setState(() => _defaultNavigateSettings = settings.copyWith(useResources: value.first)),
+            onSelectionChanged: (value) => setState(() => _defaultNavigateSettings = settings.copyWith(resourceScope: value.first)),
             style: compactSegmentStyle,
           ),
         ),

@@ -7,6 +7,7 @@ import 'package:idv_map_guides/core_data/classification.dart';
 import 'package:idv_map_guides/core_data/modules.dart';
 import 'package:idv_map_guides/core_navigator/navigator_double.dart';
 import 'package:idv_map_guides/core_navigator/serde.dart';
+import 'package:idv_map_guides/core_navigator/setting.dart';
 
 import 'precompute_navigator.dart' hide isWorldUpToDate;
 
@@ -27,6 +28,40 @@ Future<bool> isWorldUpToDate(
   } catch (_) {
     return false;
   }
+}
+
+List<NavigateDoubleArguments> generatePreloadDoubleArguments(UnionNavigateArguments arguments) {
+  final info = arguments.provider.navigateInfos(arguments.world);
+  final startEntranceOptions = arguments.provider.validEntrances;
+  final resourceScopeOptions = const <ResourceScope>[ResourceScope.guaranteed, ResourceScope.all];
+  final useExitsOptions = const <bool>[true, false];
+  final useKeyResourceOptions = info.keyResource == null ? const <bool>[true] : const <bool>[true, false];
+  final allowEntranceTravelOptions = info.entranceLinks.isEmpty ? const <bool>[true] : const <bool>[true, false];
+  final args = <NavigateDoubleArguments>[];
+  for (final startEntrance1 in startEntranceOptions) {
+    for (final startEntrance2 in startEntranceOptions) {
+      for (final resourceScope in resourceScopeOptions) {
+        for (final useExits in useExitsOptions) {
+          for (final useKeyResource in useKeyResourceOptions) {
+            for (final allowEntranceTravel in allowEntranceTravelOptions) {
+              args.add(arguments.twoArgument(
+                NavigateSettings(
+                  useDouble: true,
+                  startEntrance: startEntrance1,
+                  startEntrance2: startEntrance2,
+                  resourceScope: resourceScope,
+                  useExits: useExits,
+                  useKeyResource: useKeyResource,
+                  allowEntranceTravel: allowEntranceTravel,
+                ),
+              ));
+            }
+          }
+        }
+      }
+    }
+  }
+  return args;
 }
 
 Future<void> main(List<String> args) async {
@@ -56,7 +91,8 @@ Future<void> main(List<String> args) async {
         }
         stdout.writeln('[precompute/double] ($current/$total) ${type.name}/${difficulty.name}/$world 开始计算');
         final worldInstance = constructWorld(structures, deserializeWorld(worldBytes, codec));
-        final navigateArgs = provider.preloadNavigateDoubleArguments(worldInstance);
+        final arguments = UnionNavigateArguments(provider: provider, world: worldInstance, defaultEntrance: provider.validEntrances.first);
+        final navigateArgs = generatePreloadDoubleArguments(arguments);
         final paths = <NavigateDoubleArguments, ({List<Node> path1, List<Node> path2})>{};
         for (int i = 0; i < navigateArgs.length; i++) {
           final arg = navigateArgs[i];

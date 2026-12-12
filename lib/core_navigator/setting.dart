@@ -8,12 +8,31 @@ import 'package:idv_map_guides/core_navigator/navigator_double.dart';
 part 'setting.freezed.dart';
 
 @freezed
+abstract class NavigateInfos with _$NavigateInfos {
+  NavigateInfos._();
+  factory NavigateInfos({
+    required Set<Node> resources,
+    required Set<Node> possibleResources,
+    required Set<EntranceType> exits,
+    KeyResource? keyResource,
+    @Default(<(EntranceType, EntranceType), int>{}) Map<(EntranceType, EntranceType), int> entranceLinks,
+    @Default(NavigateWeights()) NavigateWeights navigateWeights,
+  }) = _NavigateInfos;
+}
+
+enum ResourceScope {
+  none,
+  guaranteed,
+  all,
+}
+
+@freezed
 abstract class NavigateSettings with _$NavigateSettings {
   NavigateSettings._();
   factory NavigateSettings({
     // 单人模式
     EntranceType? startEntrance,
-    @Default(true) bool useResources,
+    @Default(ResourceScope.guaranteed) ResourceScope resourceScope,
     @Default(true) bool useKeyResource,
     @Default(true) bool useExits,
     @Default(true) bool allowEntranceTravel,
@@ -26,9 +45,14 @@ abstract class NavigateSettings with _$NavigateSettings {
     Set<Node>? overrideResources,
   }) = _NavigateSettings;
 
-  Set<Node> resolveResources(Set<Node> defaults) {
-    if (!useResources) return <Node>{};
-    return overrideResources ?? defaults;
+  Set<Node> resolveResources(Set<Node> resources, Set<Node> possibleResources) {
+    final override = overrideResources;
+    if (override != null) return override;
+    return switch (resourceScope) {
+      ResourceScope.none => <Node>{},
+      ResourceScope.guaranteed => resources,
+      ResourceScope.all => <Node>{...resources, ...possibleResources},
+    };
   }
 }
 
@@ -43,30 +67,31 @@ abstract class UnionNavigateArguments with _$UnionNavigateArguments {
   }) = _UnionNavigateArguments;
 
   NavigateArguments oneArgument(NavigateSettings setting) {
-    final startEntrance = setting.startEntrance ?? defaultEntrance;
-    final origin = provider.navigateArguments(world, startEntrance);
+    final info = provider.navigateInfos(world);
     return NavigateArguments(
-      start: setting.overrideStart ?? origin.start,
-      resources: setting.resolveResources(origin.resources),
-      exits: setting.useExits ? origin.exits : <Node>{},
-      keyResource: setting.useKeyResource ? origin.keyResource : null,
-      entranceLinks: setting.allowEntranceTravel ? origin.entranceLinks : <(Node, Node), int>{},
-      weights: origin.weights,
+      start: setting.overrideStart ?? world.entranceNode(setting.startEntrance ?? defaultEntrance)!,
+      resources: setting.resolveResources(info.resources, info.possibleResources),
+      exits: setting.useExits ? info.exits.map((e) => world.entranceNode(e)!).toSet() : <Node>{},
+      keyResource: setting.useKeyResource ? info.keyResource : null,
+      entranceLinks: setting.allowEntranceTravel
+        ? info.entranceLinks.map((e, v) => MapEntry((world.entranceNode(e.$1)!, world.entranceNode(e.$2)!), v))
+        : <(Node, Node), int>{},
+      weights: info.navigateWeights,
     );
   }
 
   NavigateDoubleArguments twoArgument(NavigateSettings setting) {
-    final startEntrance1 = setting.startEntrance ?? defaultEntrance;
-    final startEntrance2 = setting.startEntrance2 ?? startEntrance1;
-    final origin = provider.navigateDoubleArguments(world, startEntrance1, startEntrance2);
+    final info = provider.navigateInfos(world);
     return NavigateDoubleArguments(
-      start1: setting.overrideStart ?? origin.start1,
-      start2: setting.overrideStart2 ?? origin.start2,
-      resources: setting.resolveResources(origin.resources),
-      exits: setting.useExits ? origin.exits : <Node>{},
-      keyResource: setting.useKeyResource ? origin.keyResource : null,
-      entranceLinks: setting.allowEntranceTravel ? origin.entranceLinks : <(Node, Node), int>{},
-      weights: origin.weights,
+      start1: setting.overrideStart ?? world.entranceNode(setting.startEntrance ?? defaultEntrance)!,
+      start2: setting.overrideStart2 ?? world.entranceNode(setting.startEntrance2 ?? setting.startEntrance ?? defaultEntrance)!,
+      resources: setting.resolveResources(info.resources, info.possibleResources),
+      exits: setting.useExits ? info.exits.map((e) => world.entranceNode(e)!).toSet() : <Node>{},
+      keyResource: setting.useKeyResource ? info.keyResource : null,
+      entranceLinks: setting.allowEntranceTravel
+        ? info.entranceLinks.map((e, v) => MapEntry((world.entranceNode(e.$1)!, world.entranceNode(e.$2)!), v))
+        : <(Node, Node), int>{},
+      weights: info.navigateWeights,
     );
   }
 }

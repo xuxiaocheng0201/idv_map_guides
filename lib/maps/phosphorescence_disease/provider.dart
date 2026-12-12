@@ -3,7 +3,7 @@ import 'package:idv_map_guides/core/serde.dart';
 import 'package:idv_map_guides/core/world.dart';
 import 'package:idv_map_guides/core_data/classification.dart';
 import 'package:idv_map_guides/core_data/worlds_base.dart';
-import 'package:idv_map_guides/core_navigator/navigator.dart';
+import 'package:idv_map_guides/core_navigator/setting.dart';
 import 'package:idv_map_guides/maps/phosphorescence_disease/entrance.dart';
 import 'package:idv_map_guides/maps/phosphorescence_disease/feature.dart';
 import 'package:idv_map_guides/maps/phosphorescence_disease/layer.dart';
@@ -222,23 +222,17 @@ class PhosphorescenceDiseaseWorldsNightmareProvider extends WorldsProvider<Phosp
   @override String worldAssets(PhosphorescenceDiseaseNightmareWorlds world) => 'world_${world._assertIndex}.data';
   @override EntranceFeature inferEntranceFeature(World world, EntranceType entrance) => _inferEntranceFeature(world, entrance as PhosphorescenceDiseaseEntranceType);
   @override ({int maxX, int maxY, int minX, int minY})? entranceThumbnail(PhosphorescenceDiseaseNightmareWorlds world, EntranceType entrance) => _entranceThumbnail(world, entrance as PhosphorescenceDiseaseEntranceType);
-
   @override
-  NavigateArguments navigateArguments(World world, EntranceType entrance) {
-    final entranceNode = world.entranceNode(entrance)!;
-    final exits = <Node>{};
-    for (final minecart in [
-      PhosphorescenceDiseaseEntranceType.minecartB2A,
-      PhosphorescenceDiseaseEntranceType.minecartB2B,
-      PhosphorescenceDiseaseEntranceType.minecartB3A,
-      PhosphorescenceDiseaseEntranceType.minecartB3B,
-    ]) {
-      exits.add(world.entranceNode(minecart)!);
-    }
-    return NavigateArguments(
-      start: entranceNode,
+  NavigateInfos navigateInfos(World world) {
+    return NavigateInfos(
       resources: Set.of(world.resources),
-      exits: exits,
+      possibleResources: Set.of(world.possibleResources),
+      exits: <EntranceType>{
+        PhosphorescenceDiseaseEntranceType.minecartB2A,
+        PhosphorescenceDiseaseEntranceType.minecartB2B,
+        PhosphorescenceDiseaseEntranceType.minecartB3A,
+        PhosphorescenceDiseaseEntranceType.minecartB3B,
+      },
     );
   }
 }

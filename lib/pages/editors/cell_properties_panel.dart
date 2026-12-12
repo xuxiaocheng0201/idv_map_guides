@@ -91,12 +91,24 @@ class CellPropertiesPanel extends StatelessWidget {
   Widget _buildResource() {
     return Column(
       children: [
-        SwitchListTile(
-          title: const Text('刷箱点', style: TextStyle(fontWeight: FontWeight.bold)),
-          value: cell.isResource,
-          onChanged: (v) => onChanged(cell.copyWith(isResource: v)),
-          dense: true,
-          contentPadding: EdgeInsets.zero,
+        const Text('刷箱点', style: TextStyle(fontWeight: FontWeight.bold)),
+        const SizedBox(height: 4),
+        SegmentedButton<ResourceType>(
+          segments: const [
+            ButtonSegment(value: ResourceType.none, label: Text('无')),
+            ButtonSegment(value: ResourceType.guaranteed, label: Text('必刷')),
+            ButtonSegment(value: ResourceType.possible, label: Text('可能刷')),
+          ],
+          selected: {cell.resourceType},
+          showSelectedIcon: false,
+          emptySelectionAllowed: false,
+          multiSelectionEnabled: false,
+          onSelectionChanged: (value) => onChanged(cell.copyWith(resourceType: value.first)),
+          style: const ButtonStyle(
+            visualDensity: VisualDensity.compact,
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            minimumSize: WidgetStatePropertyAll(Size.zero),
+          ),
         ),
         const SizedBox(height: 8),
       ],

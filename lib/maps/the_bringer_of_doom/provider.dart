@@ -4,7 +4,7 @@ import 'package:idv_map_guides/core/world.dart';
 import 'package:idv_map_guides/core_data/classification.dart';
 import 'package:idv_map_guides/core_data/worlds_base.dart';
 import 'package:idv_map_guides/core_navigator/navigator.dart';
-import 'package:idv_map_guides/core_navigator/navigator_double.dart';
+import 'package:idv_map_guides/core_navigator/setting.dart';
 import 'package:idv_map_guides/maps/the_bringer_of_doom/entrance.dart';
 import 'package:idv_map_guides/maps/the_bringer_of_doom/feature.dart';
 import 'package:idv_map_guides/maps/the_bringer_of_doom/layer.dart';
@@ -107,33 +107,50 @@ int _entranceLinks(TheBringerOfDoomEntranceType from, TheBringerOfDoomEntranceTy
   };
 }
 
-NavigateArguments _navigateArguments(World world, TheBringerOfDoomEntranceType entrance) {
-  final entrancePos = world.entrances[entrance]!.position;
-  final startNode = Node(entrance.layer, entrancePos.x, entrancePos.y);
-  final resources = Set.of(world.resources);
-  final exitNodes = <TheBringerOfDoomEntranceType, Node>{};
-  for (final entry in world.entrances.entries) {
-    if (!entry.key.displayable) continue;
-    final node = Node(entry.key.layer, entry.value.x, entry.value.y);
-    exitNodes[entry.key as TheBringerOfDoomEntranceType] = node;
-  }
-  final entranceLinks = <(Node, Node), int>{};
-  for (final from in exitNodes.entries) {
-    for (final to in exitNodes.entries) {
-      if (from.key == to.key) continue;
-      entranceLinks[(from.value, to.value)] = _entranceLinks(from.key, to.key);
+NavigateInfos _navigateInfos(World world) {
+  final extrances = world.entrances.keys.where((e) => e.displayable).toSet();
+  final entranceLinks = <(EntranceType, EntranceType), int>{};
+  for (final from in extrances) {
+    for (final to in extrances) {
+      if (from == to) continue;
+      entranceLinks[(from, to)] = _entranceLinks(from as TheBringerOfDoomEntranceType, to as TheBringerOfDoomEntranceType);
     }
   }
-  return NavigateArguments(
-    start: startNode,
-    resources: resources,
-    exits: exitNodes.values.toSet(),
+
+  final alterNode = world.entranceNode(TheBringerOfDoomEntranceType.alterBasement);
+  if (alterNode != null) {
+    // TODO: TheBringerOfDoomEntranceType
+    final museRoomId = world.rooms['muse_room']!.firstOrNull!;
+    Node? museRoomNode;
+    find: for (int x = world.minX; x <= world.maxX; x++) {
+      for (int y = world.minY; y <= world.maxY; y++) {
+        final cell = world.cell(TheBringerOfDoomLayer.ground, x, y)!;
+        if (cell.structureId == museRoomId && cell.info.resourceType == ResourceType.guaranteed) {
+          museRoomNode = Node(TheBringerOfDoomLayer.ground, x, y);
+          break find;
+        }
+      }
+    }
+    final keyResource = KeyResource(position: museRoomNode!, transport: alterNode);
+    return NavigateInfos(
+      resources: Set.of(world.resources),
+      possibleResources: Set.of(world.possibleResources),
+      exits: extrances,
+      entranceLinks: entranceLinks,
+      keyResource: keyResource,
+      navigateWeights: const NavigateWeights(
+        normalWeight: 2,
+        keyResourceWeight: 3,
+        waitingWeight: 3,
+      ),
+    );
+  }
+
+  return NavigateInfos(
+    resources: Set.of(world.resources),
+    possibleResources: Set.of(world.possibleResources),
+    exits: extrances,
     entranceLinks: entranceLinks,
-    weights: const NavigateWeights(
-      normalWeight: 1,
-      keyResourceWeight: 2,
-      waitingWeight: 2,
-    ),
   );
 }
 
@@ -151,8 +168,7 @@ class TheBringerOfDoomNoviceWorldsProvider extends WorldsProvider<TheBringerOfDo
   @override List<EntranceType> get validEntrances => const <EntranceType>[TheBringerOfDoomEntranceType.main];
   @override String worldAssets(TheBringerOfDoomNoviceWorlds world) => 'world.data';
   @override EntranceFeature inferEntranceFeature(World world, EntranceType entrance) => _inferEntranceFeature(world, entrance as TheBringerOfDoomEntranceType);
-  @override bool get supportsEntranceTravel => true;
-  @override NavigateArguments navigateArguments(World world, EntranceType entrance) => _navigateArguments(world, entrance as TheBringerOfDoomEntranceType);
+  @override NavigateInfos navigateInfos(World world) => _navigateInfos(world);
 }
 
 enum TheBringerOfDoomEasyWorlds implements BaseWorldsEnums {
@@ -207,8 +223,7 @@ class TheBringerOfDoomEasyWorldsProvider extends WorldsProvider<TheBringerOfDoom
   @override List<EntranceType> get validEntrances => const <EntranceType>[TheBringerOfDoomEntranceType.main, TheBringerOfDoomEntranceType.sideGround];
   @override String worldAssets(TheBringerOfDoomEasyWorlds world) => 'world_${world._assets}.data';
   @override EntranceFeature inferEntranceFeature(World world, EntranceType entrance) => _inferEntranceFeature(world, entrance as TheBringerOfDoomEntranceType);
-  @override bool get supportsEntranceTravel => true;
-  @override NavigateArguments navigateArguments(World world, EntranceType entrance) => _navigateArguments(world, entrance as TheBringerOfDoomEntranceType);
+  @override NavigateInfos navigateInfos(World world) => _navigateInfos(world);
 }
 
 enum TheBringerOfDoomNormalWorlds implements BaseWorldsEnums {
@@ -263,8 +278,7 @@ class TheBringerOfDoomNormalWorldsProvider extends WorldsProvider<TheBringerOfDo
   @override List<EntranceType> get validEntrances => const <EntranceType>[TheBringerOfDoomEntranceType.main, TheBringerOfDoomEntranceType.sideGround, TheBringerOfDoomEntranceType.sideSecond];
   @override String worldAssets(TheBringerOfDoomNormalWorlds world) => 'world_${world._assets}.data';
   @override EntranceFeature inferEntranceFeature(World world, EntranceType entrance) => _inferEntranceFeature(world, entrance as TheBringerOfDoomEntranceType);
-  @override bool get supportsEntranceTravel => true;
-  @override NavigateArguments navigateArguments(World world, EntranceType entrance) => _navigateArguments(world, entrance as TheBringerOfDoomEntranceType);
+  @override NavigateInfos navigateInfos(World world) => _navigateInfos(world);
 }
 
 enum TheBringerOfDoomHardWorlds implements BaseWorldsEnums {
@@ -341,8 +355,7 @@ class TheBringerOfDoomHardWorldsProvider extends WorldsProvider<TheBringerOfDoom
   @override List<EntranceType> get validEntrances => const <EntranceType>[TheBringerOfDoomEntranceType.main, TheBringerOfDoomEntranceType.sideGround, TheBringerOfDoomEntranceType.sideSecond];
   @override String worldAssets(TheBringerOfDoomHardWorlds world) => 'world_${world._assets}.data';
   @override EntranceFeature inferEntranceFeature(World world, EntranceType entrance) => _inferEntranceFeature(world, entrance as TheBringerOfDoomEntranceType);
-  @override bool get supportsEntranceTravel => true;
-  @override NavigateArguments navigateArguments(World world, EntranceType entrance) => _navigateArguments(world, entrance as TheBringerOfDoomEntranceType);
+  @override NavigateInfos navigateInfos(World world) => _navigateInfos(world);
 }
 
 enum TheBringerOfDoomNightmareWorlds implements BaseWorldsEnums {
@@ -413,56 +426,5 @@ class TheBringerOfDoomNightmareWorldsProvider extends WorldsProvider<TheBringerO
   @override List<EntranceType> get validEntrances => const <EntranceType>[TheBringerOfDoomEntranceType.main, TheBringerOfDoomEntranceType.sideSecond];
   @override String worldAssets(TheBringerOfDoomNightmareWorlds world) => 'world_${world._assets}.data';
   @override EntranceFeature inferEntranceFeature(World world, EntranceType entrance) => _inferEntranceFeature(world, entrance as TheBringerOfDoomEntranceType);
-  @override bool get supportsEntranceTravel => true;
-  @override
-  NavigateArguments navigateArguments(World world, EntranceType entrance) {
-    final origin = _navigateArguments(world, entrance as TheBringerOfDoomEntranceType);
-    final museRoomId = world.rooms['muse_room']!.firstOrNull!;
-    Node? museRoomNode;
-    find: for (int x = world.minX; x <= world.maxX; x++) {
-      for (int y = world.minY; y <= world.maxY; y++) {
-        final cell = world.cell(TheBringerOfDoomLayer.ground, x, y)!;
-        if (cell.structureId == museRoomId && cell.info.isResource) {
-          museRoomNode = Node(TheBringerOfDoomLayer.ground, x, y);
-          break find;
-        }
-      }
-    }
-    final alterNode = world.entranceNode(TheBringerOfDoomEntranceType.alterBasement)!;
-    final keyResource = KeyResource(position: museRoomNode!, transport: alterNode);
-    return origin.copyWith(
-      keyResource: keyResource,
-      weights: const NavigateWeights(
-        normalWeight: 2,
-        keyResourceWeight: 3,
-        waitingWeight: 2,
-      ),
-    );
-  }
-  @override
-  List<NavigateArguments> preloadNavigateArguments(World world) {
-    return super.preloadNavigateArguments(world).expand((arg) => [arg, arg.copyWith(keyResource: null)]).toList();
-  }
-  @override
-  NavigateDoubleArguments navigateDoubleArguments(World world, EntranceType entrance1, EntranceType entrance2) {
-    final origin1 = navigateArguments(world, entrance1);
-    final origin2 = navigateArguments(world, entrance2);
-    return NavigateDoubleArguments(
-      start1: origin1.start,
-      start2: origin2.start,
-      resources: origin1.resources,
-      exits: origin1.exits,
-      keyResource: origin1.keyResource,
-      entranceLinks: origin1.entranceLinks,
-      weights: const NavigateWeights(
-        normalWeight: 2,
-        keyResourceWeight: 3,
-        waitingWeight: 3,
-      ),
-    );
-  }
-  @override
-  List<NavigateDoubleArguments> preloadNavigateDoubleArguments(World world) {
-    return super.preloadNavigateDoubleArguments(world).expand((arg) => [arg, arg.copyWith(keyResource: null)]).toList();
-  }
+  @override NavigateInfos navigateInfos(World world) => _navigateInfos(world);
 }
