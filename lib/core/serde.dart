@@ -292,7 +292,7 @@ extension EdgeTypeSerde on EdgeType {
 extension ResourceTypeSerde on ResourceType {
   static ResourceType unpack(Unpacker unpacker) {
     try {
-      // TODO: remove old format
+      // FIXME: remove old format, current format is used in world files.
       final isResource = unpacker.unpackBool()!;
       return isResource ? ResourceType.guaranteed : ResourceType.none;
     } on FormatException {
