@@ -2,99 +2,14 @@ import 'dart:math';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:idv_map_guides/core/data.dart';
-import 'package:idv_map_guides/core/serde.dart';
 import 'package:idv_map_guides/pages/editors/cell_properties_panel.dart';
 import 'package:idv_map_guides/pages/editors/editor_store.dart';
+import 'package:idv_map_guides/pages/editors/structures_editor_registry.dart';
 import 'package:idv_map_guides/pages/editors/value_editor.dart';
 import 'package:idv_map_guides/painter/editor_structure_painter.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:toastification/toastification.dart';
-
-class _StructuresRegistry {
-  final EditorStore store;
-  Map<String, Structure> structures = <String, Structure>{};
-  Map<String, (int, int)> canvas = <String, (int, int)>{};
-  List<String> names = <String>[];
-
-  _StructuresRegistry(this.store);
-
-  void read(void Function(void Function()) setState) {
-    final structures = deserializeStructures(store.structuresData);
-    final names = structures.keys.toList();
-    names.sort();
-    final canvas = structures.map((name, structure) {
-      return MapEntry(name, structure.cells.isEmpty ? (defaultCanvasWidth, defaultCanvasHeight) : (
-        structure.cells.keys.map((p) => p.x).reduce(max) + 1,
-        structure.cells.keys.map((p) => p.y).reduce(max) + 1,
-      ));
-    });
-    setState(() {
-      this.structures = structures;
-      this.names = names;
-      this.canvas = canvas;
-    });
-  }
-
-  void write() {
-    final content = serializeStructures(structures);
-    store.structuresData = content;
-  }
-
-  int? addStructure(String name, void Function(void Function()) setState) {
-    if (structures.containsKey(name)) return null;
-    final newNames = names.toList();
-    newNames.add(name);
-    newNames.sort();
-    final index = newNames.indexOf(name);
-    final structure = Structure(
-      name: name,
-      isCorridor: false,
-      isNoDirection: false,
-      cells: <Position, CellInfo>{},
-      outline: null,
-    );
-    setState(() {
-      names = newNames;
-      structures[name] = structure;
-      canvas[name] = (defaultCanvasWidth, defaultCanvasHeight);
-    });
-    return index;
-  }
-
-  int? renameStructure(int index, String newName, void Function(void Function()) setState) {
-    if (structures.containsKey(newName)) return null;
-    final name = names[index];
-    final newNames = names.toList();
-    newNames[index] = newName;
-    newNames.sort();
-    final newIndex = newNames.indexOf(newName);
-    setState(() {
-      names = newNames;
-      final structure = structures.remove(name)!;
-      final newStructure = structure.copyWith(name: newName);
-      structures[newName] = newStructure;
-      final canva = canvas[name]!;
-      canvas[newName] = canva;
-    });
-    return newIndex;
-  }
-
-  void removeStructure(int index, void Function(void Function()) setState) {
-    setState(() {
-      final name = names.removeAt(index);
-      structures.remove(name);
-      canvas.remove(name);
-    });
-  }
-
-  void modifyCanvas(int index, (int, int) Function(int, int) modifier, void Function(void Function()) setState) {
-    final name = names[index];
-    final (width, height) = canvas[name]!;
-    final (newWidth, newHeight) = modifier(width, height);
-    setState(() => canvas[name] = (newWidth, newHeight));
-  }
-}
 
 class StructuresEditorPage extends StatefulWidget {
   final String mapKey;
@@ -106,7 +21,7 @@ class StructuresEditorPage extends StatefulWidget {
 }
 
 class _StructuresEditorPageState extends State<StructuresEditorPage> {
-  late _StructuresRegistry _registry;
+  late StructuresEditorRegistry _registry;
   int? _selectedIndex;
   Position? _selectedCell;
 
@@ -117,7 +32,7 @@ class _StructuresEditorPageState extends State<StructuresEditorPage> {
   @override
   void initState() {
     super.initState();
-    _registry = _StructuresRegistry(widget.store);
+    _registry = StructuresEditorRegistry(widget.store);
     _registry.read(setState);
     _selectedIndex = null;
     _selectedCell = null;

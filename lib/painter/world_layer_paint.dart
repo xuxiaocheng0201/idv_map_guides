@@ -1,0 +1,66 @@
+import 'dart:math';
+
+import 'package:idv_map_guides/core/data.dart';
+import 'package:idv_map_guides/core/world.dart';
+import 'package:idv_map_guides/painter/painter_common.dart';
+import 'package:idv_map_guides/painter/world_painter.dart';
+import 'package:material_ui/material_ui.dart';
+
+class WorldLayerPaint extends StatelessWidget {
+  final World world;
+  final GroundLayer layer;
+  final bool auto;
+  final Set<Node>? resources;
+  final List<Node>? path;
+  final List<Node>? path2;
+  final void Function(GroundLayer layer, int x, int y)? onCellTap;
+
+  const WorldLayerPaint({
+    super.key,
+    required this.world,
+    required this.layer,
+    required this.auto,
+    this.resources,
+    this.path,
+    this.path2,
+    this.onCellTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      color: backgroundColor,
+      child: Center(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final painter = auto ? WorldPainter.auto(world: world, layer: layer) : WorldPainter(world: world, layer: layer);
+            painter.path = path ?? <Node>[];
+            painter.path2 = path2 ?? <Node>[];
+            painter.resources = resources ?? <Node>{};
+            final cellSize = min(constraints.maxWidth / painter.width, constraints.maxHeight / painter.height);
+            final paintSize = Size(painter.width * cellSize, painter.height * cellSize);
+            return GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTapUp: onCellTap == null ? null : (details) {
+                final local = details.localPosition;
+                final x = painter.minX + (local.dx / cellSize).floor();
+                final y = painter.maxY - (local.dy / cellSize).floor();
+                if (x < world.minX || world.maxX < x || y < world.minY || world.maxY < y) {
+                  return;
+                }
+                onCellTap!(layer, x, y);
+              },
+              child: SizedBox.fromSize(
+                size: paintSize,
+                child: CustomPaint(
+                  size: paintSize,
+                  painter: painter,
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+}

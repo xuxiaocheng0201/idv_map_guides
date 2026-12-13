@@ -9,7 +9,8 @@ import 'package:idv_map_guides/core_data/worlds_base.dart';
 import 'package:idv_map_guides/core_navigator/setting.dart';
 import 'package:idv_map_guides/generated/l10n.dart';
 import 'package:idv_map_guides/main.dart';
-import 'package:idv_map_guides/pages/worlds_page.dart';
+import 'package:idv_map_guides/pages/entrances/entrance_navigate_panel.dart';
+import 'package:idv_map_guides/pages/worlds/world_list_page.dart';
 import 'package:idv_map_guides/painter/entrance_thumbnail_painter.dart';
 import 'package:idv_map_guides/routes.dart';
 import 'package:material_ui/material_ui.dart';
@@ -122,177 +123,16 @@ class _EntranceFeaturePageState extends State<EntranceFeaturePage> with SingleTi
                   child: Padding(
                     padding: const EdgeInsets.all(8),
                     child: SingleChildScrollView(
-                      child: _buildNavigateProperties(context),
+                      child: EntranceNavigatePanel(
+                        settings: _defaultNavigateSettings,
+                        entrances: manager.provider.validEntrances,
+                        onSettingsChanged: (value) => setState(() => _defaultNavigateSettings = value),
+                      ),
                     ),
                   ),
                 ),
             ],
           ),
-    );
-  }
-
-  Widget _buildNavigateProperties(BuildContext context) {
-    final settings = _defaultNavigateSettings;
-    const ButtonStyle compactSegmentStyle = ButtonStyle(
-      visualDensity: VisualDensity.compact,
-      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-      minimumSize: WidgetStatePropertyAll(Size.zero),
-      padding: WidgetStatePropertyAll(
-        EdgeInsets.symmetric(horizontal: 4, vertical: 0),
-      ),
-      textStyle: WidgetStatePropertyAll(TextStyle(fontSize: 12)),
-    );
-    return Column(
-      children: [
-        Text(
-          S.of(context).entrancesNavigateSetting,
-          style: Theme.of(context).textTheme.titleMedium,
-        ),
-        const SizedBox(height: 4),
-        _buildNavigateCard(
-          context,
-          icon: Icons.people_alt,
-          title: S.of(context).worldsNavigateDoubleMode,
-          trailing: Switch(
-            value: settings.useDouble,
-            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            onChanged: (value) => setState(() => _defaultNavigateSettings = settings.copyWith(useDouble: value)),
-          ),
-        ),
-        _buildNavigateCard(
-          context,
-          icon: Icons.flag,
-          title: S.of(context).worldsNavigateStartNode,
-          body: SegmentedButton<EntranceType?>(
-            segments: [
-              ButtonSegment<EntranceType?>(value: null, label: Text(S.of(context).entrancesNavigateSettingDefault)),
-              for (final entrance in manager.provider.validEntrances)
-                ButtonSegment<EntranceType?>(value: entrance, label: Text(entranceLabel(context, entrance))),
-            ],
-            selected: {settings.startEntrance},
-            showSelectedIcon: false,
-            emptySelectionAllowed: false,
-            multiSelectionEnabled: false,
-            onSelectionChanged: (value) => setState(() => _defaultNavigateSettings = settings.copyWith(startEntrance: value.first)),
-            style: compactSegmentStyle,
-          ),
-        ),
-        if (settings.useDouble)
-          _buildNavigateCard(
-            context,
-            icon: Icons.flag_outlined,
-            title: S.of(context).worldsNavigateDoubleStartNode,
-            body: SegmentedButton<EntranceType?>(
-              segments: [
-                ButtonSegment<EntranceType?>(value: null, label: Text(S.of(context).entrancesNavigateSettingDefault)),
-                for (final entrance in manager.provider.validEntrances)
-                  ButtonSegment<EntranceType?>(value: entrance, label: Text(entranceLabel(context, entrance))),
-              ],
-              selected: {settings.startEntrance2},
-              showSelectedIcon: false,
-              emptySelectionAllowed: false,
-              multiSelectionEnabled: false,
-              onSelectionChanged: (value) => setState(() => _defaultNavigateSettings = settings.copyWith(startEntrance2: value.first)),
-              style: compactSegmentStyle,
-            ),
-          ),
-        _buildNavigateCard(
-          context,
-          icon: Icons.inventory,
-          title: S.of(context).worldsNavigateResourceScope,
-          body: SegmentedButton<ResourceScope>(
-            segments: [
-              ButtonSegment<ResourceScope>(value: ResourceScope.none, label: Text(S.of(context).entrancesNavigateSettingEmpty)),
-              ButtonSegment<ResourceScope>(value: ResourceScope.guaranteed, label: Text(S.of(context).worldsNavigateResourceGuaranteed)),
-              ButtonSegment<ResourceScope>(value: ResourceScope.all, label: Text(S.of(context).worldsNavigateResourceAll)),
-            ],
-            selected: {settings.resourceScope},
-            showSelectedIcon: false,
-            emptySelectionAllowed: false,
-            multiSelectionEnabled: false,
-            onSelectionChanged: (value) => setState(() => _defaultNavigateSettings = settings.copyWith(resourceScope: value.first)),
-            style: compactSegmentStyle,
-          ),
-        ),
-        _buildNavigateCard(
-          context,
-          icon: Icons.key,
-          title: S.of(context).worldsNavigateKeyResource,
-          trailing: Switch(
-            value: settings.useKeyResource,
-            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            onChanged: (value) => setState(() => _defaultNavigateSettings = settings.copyWith(useKeyResource: value)),
-          ),
-        ),
-        _buildNavigateCard(
-          context,
-          icon: Icons.exit_to_app,
-          title: S.of(context).worldsNavigateExit,
-          trailing: Switch(
-            value: settings.useExits,
-            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            onChanged: (value) => setState(() => _defaultNavigateSettings = settings.copyWith(useExits: value)),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildNavigateCard(BuildContext context, {
-    required IconData icon,
-    required String title,
-    String? value,
-    bool selected = false,
-    Widget? trailing,
-    Widget? body,
-    List<Widget> actions = const <Widget>[],
-  }) {
-    final header = Row(
-      children: [
-        Icon(icon, size: 18, color: selected ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.onSurfaceVariant),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text.rich(
-            TextSpan(
-              children: [
-                TextSpan(
-                  text: title,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    fontWeight: selected ? FontWeight.w600 : null,
-                  ),
-                ),
-                if (value != null)
-                  TextSpan(
-                    text: '  $value',
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: selected ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-              ],
-            ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ),
-        if (actions.isNotEmpty) ...[
-          const SizedBox(width: 4),
-          for (final action in actions) action,
-        ],
-        if (trailing != null) ...[
-          const SizedBox(width: 4),
-          trailing,
-        ],
-      ],
-    );
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-      child: body == null ? header : Column(
-        children: [
-          header,
-          const SizedBox(height: 6),
-          body,
-        ],
-      ),
     );
   }
 

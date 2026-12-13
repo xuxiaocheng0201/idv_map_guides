@@ -367,3 +367,51 @@ World constructWorld(Map<String, Structure> structures, WorldFile worldFile) {
   }
   return world;
 }
+
+extension StructureResources on World {
+  Set<Node> structureResources(int structureId) {
+    final placed = structures[structureId];
+    if (placed == null) return <Node>{};
+    final resources = allResources;
+    final result = <Node>{};
+    for (final position in placed.placedCells) {
+      final node = Node(placed.layer, position.x, position.y);
+      if (resources.contains(node)) result.add(node);
+    }
+    return result;
+  }
+
+  Set<int> structureResourceGroupIds(int structureId) {
+    final placed = structures[structureId];
+    if (placed == null) return <int>{};
+    final ids = <int>{structureId};
+    final name = placed.structure.name;
+    String? counterpart;
+    if (name.endsWith('_lower')) {
+      counterpart = '${name.substring(0, name.length - '_lower'.length)}_upper';
+    } else if (name.endsWith('_upper')) {
+      counterpart = '${name.substring(0, name.length - '_upper'.length)}_lower';
+    }
+    if (counterpart != null) {
+      for (final entry in structures.entries) {
+        final other = entry.value;
+        if (other.structure.name != counterpart) continue;
+        if (other.layer.index == placed.layer.index) continue;
+        if (other.originX != placed.originX || other.originY != placed.originY) continue;
+        ids.add(entry.key);
+      }
+    }
+    return ids;
+  }
+
+  Set<Node> structureResourceGroup(int structureId) {
+    final clicked = structureResources(structureId);
+    if (clicked.isEmpty) return <Node>{};
+    final result = Set<Node>.of(clicked);
+    for (final id in structureResourceGroupIds(structureId)) {
+      if (id == structureId) continue;
+      result.addAll(structureResources(id));
+    }
+    return result;
+  }
+}

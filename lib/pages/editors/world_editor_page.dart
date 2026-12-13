@@ -3,115 +3,17 @@ import 'dart:math';
 import 'package:collection/collection.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:idv_map_guides/core/data.dart';
-import 'package:idv_map_guides/core/errors.dart';
 import 'package:idv_map_guides/core/l10n.dart';
 import 'package:idv_map_guides/core/serde.dart';
 import 'package:idv_map_guides/core/world.dart';
 import 'package:idv_map_guides/core_data/l10n.dart';
-import 'package:idv_map_guides/pages/editors/cell_properties_panel.dart';
+import 'package:idv_map_guides/pages/editors/corridor_cells_editor_dialog.dart';
 import 'package:idv_map_guides/pages/editors/editor_store.dart';
 import 'package:idv_map_guides/pages/editors/value_editor.dart';
-import 'package:idv_map_guides/painter/editor_structure_painter.dart';
+import 'package:idv_map_guides/pages/editors/world_editor_registry.dart';
 import 'package:idv_map_guides/painter/editor_world_painter.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
-
-class _WorldEditorRegistry {
-  final EditorStore store;
-  Map<String, Structure> structures = {};
-  late WorldFile worldFile;
-  late World world;
-  WorldErrors globalErrors = WorldErrors(errors: <WorldError>[]);
-  Map<int, WorldErrors> errorsByInstanceIndex = {};
-  Map<int, int> instanceIndexToStructureId = {};
-
-  _WorldEditorRegistry(this.store) {
-    worldFile = emptyWorldFile(store.codec);
-    world = emptyWorld(store.codec);
-  }
-
-  void read(void Function(void Function()) setState) {
-    final structures = deserializeStructures(store.structuresData);
-    final worldFile = deserializeWorld(store.worldData, store.codec);
-    setState(() {
-      this.structures = structures;
-      this.worldFile = worldFile;
-    });
-  }
-
-  void write() {
-    final content = serializeWorld(worldFile, store.codec);
-    store.worldData = content;
-  }
-
-  void buildWorld(void Function(void Function()) setState) {
-    final world = World(
-      layers: worldFile.layers,
-      minX: worldFile.minX,
-      maxX: worldFile.maxX,
-      minY: worldFile.minY,
-      maxY: worldFile.maxY,
-    );
-    final globalErrors = WorldErrors(errors: <WorldError>[]);
-    final errorsByInstanceIndex = <int, WorldErrors>{};
-    final instanceIndexToStructureId = <int, int>{};
-    if (worldFile.instances.isEmpty) {
-      globalErrors.push(WorldError.emptyMap());
-    }
-    for (int i = 0; i < worldFile.instances.length; i++) {
-      final instance = worldFile.instances[i];
-      try {
-        final structured = resolvePlacedStructure(instance, structures);
-        final structureId = world.placeStructure(structured);
-        instanceIndexToStructureId[i] = structureId;
-      } on WorldErrors catch (e) {
-        errorsByInstanceIndex[i] = e;
-      } on WorldError catch (e) {
-        errorsByInstanceIndex[i] = WorldErrors(errors: [e]);
-      }
-    }
-    for (final entry in worldFile.entrances.entries) {
-      world.placeEntrance(entry.key, entry.value);
-    }
-    try {
-      world.validate();
-    } on WorldErrors catch (e) {
-      globalErrors.merge(e);
-    }
-    setState(() {
-      this.world = world;
-      this.globalErrors = globalErrors;
-      this.errorsByInstanceIndex = errorsByInstanceIndex;
-      this.instanceIndexToStructureId = instanceIndexToStructureId;
-    });
-  }
-
-  bool get hasErrors => !globalErrors.isEmpty || errorsByInstanceIndex.isNotEmpty;
-
-  int addInstance(GroundLayer layer, void Function(void Function()) setState) {
-    final index = worldFile.instances.length;
-    final instance = StructureInstance(
-      typeName: corridorTypeName,
-      layer: layer,
-      originX: 0,
-      originY: 0,
-    );
-    setState(() => worldFile.instances.add(instance));
-    return index;
-  }
-
-  void removeInstance(int index, void Function(void Function()) setState) {
-    setState(() => worldFile.instances.removeAt(index));
-  }
-
-  int duplicateInstance(int index, void Function(void Function()) setState) {
-    final origin = worldFile.instances[index];
-    final copy = origin.copyWith();
-    final newIndex = worldFile.instances.length;
-    setState(() => worldFile.instances.add(copy));
-    return newIndex;
-  }
-}
 
 class WorldEditorPage extends StatefulWidget {
   final String mapKey;
@@ -123,7 +25,7 @@ class WorldEditorPage extends StatefulWidget {
 }
 
 class _WorldEditorPageState extends State<WorldEditorPage> {
-  late _WorldEditorRegistry _registry;
+  late WorldEditorRegistry _registry;
   late GroundLayer _currentLayer;
   bool _isEditingEntrances = false;
   bool _isPickingPosition = false;
@@ -137,7 +39,7 @@ class _WorldEditorPageState extends State<WorldEditorPage> {
   @override
   void initState() {
     super.initState();
-    _registry = _WorldEditorRegistry(widget.store);
+    _registry = WorldEditorRegistry(widget.store);
     _currentLayer = codec.layers.first;
     _registry.read(setState);
     _registry.buildWorld(setState);
@@ -743,7 +645,7 @@ class _WorldEditorPageState extends State<WorldEditorPage> {
     final result = await showDialog<Map<Position, CellInfo>?>(
       context: context,
       barrierDismissible: false,
-      builder: (context) => _CorridorCellsEditorDialog(cells: cells),
+      builder: (context) => CorridorCellsEditorDialog(cells: cells),
     );
     if (result != null) {
       setState(() {
@@ -751,141 +653,5 @@ class _WorldEditorPageState extends State<WorldEditorPage> {
         _registry.buildWorld(setState);
       });
     }
-  }
-}
-
-class _CorridorCellsEditorDialog extends StatefulWidget {
-  final Map<Position, CellInfo> cells;
-
-  const _CorridorCellsEditorDialog({required this.cells});
-
-  @override
-  State<_CorridorCellsEditorDialog> createState() => _CorridorCellsEditorDialogState();
-}
-
-class _CorridorCellsEditorDialogState extends State<_CorridorCellsEditorDialog> {
-  late Map<Position, CellInfo> _cells;
-  int _width = defaultCanvasWidth;
-  int _height = defaultCanvasHeight;
-  Position? _selectedCell;
-
-  @override
-  void initState() {
-    super.initState();
-    _cells = Map.from(widget.cells);
-    if (_cells.isNotEmpty) {
-      _width = _cells.keys.map((p) => p.x).reduce(max) + 1;
-      _height = _cells.keys.map((p) => p.y).reduce(max) + 1;
-    }
-    _selectedCell = null;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text('编辑走廊单元格'),
-      content: SizedBox(
-        width: MediaQuery.widthOf(context) * 0.7,
-        height: MediaQuery.heightOf(context) * 0.6,
-        child: Row(
-          children: [
-            Expanded(
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final cellSize = min(constraints.maxWidth / _width, constraints.maxHeight / _height);
-                  final paintSize = Size(_width * cellSize, _height * cellSize);
-                  return GestureDetector(
-                    onTapUp: (details) {
-                      final x = (details.localPosition.dx / cellSize).floor();
-                      final y = _height - (details.localPosition.dy / cellSize).floor() - 1;
-                      if (x < 0 || _width <= x || y < 0 || _height <= y) return;
-                      final pos = Position(x: x, y: y);
-                      setState(() {
-                        if (_selectedCell == pos) {
-                          _selectedCell = null;
-                        } else {
-                          _selectedCell = pos;
-                          _cells.putIfAbsent(pos, () => const CellInfo());
-                        }
-                      });
-                    },
-                    child: CustomPaint(
-                      size: paintSize,
-                      painter: EditorStructurePainter(
-                        structure: Structure(
-                          name: corridorTypeName,
-                          isCorridor: true,
-                          isNoDirection: true,
-                          cells: _cells,
-                        ),
-                        width: _width,
-                        height: _height,
-                        editingOutline: false,
-                        selectedCell: _selectedCell,
-                        selectedVertexIndex: null,
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ),
-            const VerticalDivider(width: 1),
-            SizedBox(
-              width: 240,
-              child: _buildCorridorProperties(),
-            ),
-          ],
-        ),
-      ),
-      actions: [
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text('画布大小:'),
-            const SizedBox(width: 8),
-            ValueEditor(
-              label: '宽',
-              value: _width,
-              onSet: (newWidth) => setState(() => _width = max(1, newWidth)),
-            ),
-            const SizedBox(width: 8),
-            ValueEditor(
-              label: '高',
-              value: _height,
-              onSet: (newHeight) => setState(() => _height = max(1, newHeight)),
-            ),
-          ],
-        ),
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('取消'),
-        ),
-        ElevatedButton(
-          onPressed: () => Navigator.pop(context, _cells),
-          child: const Text('保存'),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildCorridorProperties() {
-    final position = _selectedCell;
-    if (position == null) {
-      return const Center(
-        child: Text('点击画布空白格子添加单元格'),
-      );
-    }
-    return CellPropertiesPanel(
-      position: position,
-      cell: _cells[position]!,
-      showStairs: false,
-      showResource: false,
-      showDoorQuickToggle: true,
-      onChanged: (newCell) => setState(() => _cells[position] = newCell),
-      onDelete: () => setState(() {
-        _cells.remove(position);
-        _selectedCell = null;
-      }),
-    );
   }
 }
