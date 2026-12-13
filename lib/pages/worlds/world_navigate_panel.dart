@@ -55,6 +55,7 @@ class WorldNavigatePanel extends StatelessWidget {
     final resourceCount = settings.useDouble
         ? doubleArguments?.resources.length ?? 0
         : oneArguments?.resources.length ?? 0;
+    final approximatePath = !settings.useDouble && navigateExceedsExactSearchLimit(resourceCount);
     final editingStart = editMode == NavigateEditMode.start;
     final editingStart2 = editMode == NavigateEditMode.start2;
     final editingResource = editMode == NavigateEditMode.resource;
@@ -203,6 +204,23 @@ class WorldNavigatePanel extends StatelessWidget {
             style: navigateCompactSegmentStyle,
           ),
         ),
+        if (approximatePath)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 2, 12, 2),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.info_outline, size: 14, color: Theme.of(context).colorScheme.onSurfaceVariant),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    S.of(context).worldsNavigateResourceLimitHint,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+                  ),
+                ),
+              ],
+            ),
+          ),
         if (hasKeyResource)
           NavigateCard(
             icon: Icons.key,

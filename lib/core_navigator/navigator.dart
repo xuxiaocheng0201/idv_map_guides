@@ -21,6 +21,11 @@ export 'resource_set.dart';
 part 'navigator.freezed.dart';
 part 'navigator.worker.g.dart';
 
+const int navigateExactSearchResourceLimit = 20;
+
+bool navigateExceedsExactSearchLimit(int resourceCount) =>
+    resourceCount > navigateExactSearchResourceLimit;
+
 @freezed
 abstract class KeyResource with _$KeyResource {
   KeyResource._();
@@ -365,68 +370,74 @@ List<Node> navigate(World world, NavigateArguments arguments) {
   }
 
   // 6. A* / 分支定界搜索
+  //
+  // 资源点过多时跳过精确搜索，直接使用第 4 步「贪心 + 2-opt」的近似解。
 
   int? bestCost = greedyCost;
   _AStarState? bestFinalState;
+  final prev = <_AStarState, _AStarState>{}; // 搜索树：状态 -> 前驱，用于回溯
   final startState = _AStarState(
     current: startLandmark,
     arrived: ResourceSet.singleton(startLandmark),
     transported: keyResource != null && startLandmark == keyPositionLandmark!,
   );
-  final startH = heuristic(startState, bestCost, 0);
-  if (startH == null) return []; // 起点状态无解
-  final cost = <_AStarState, int>{};
-  final prev = <_AStarState, _AStarState>{};
-  final pq = HeapPriorityQueue<(int, int, _AStarState)>(
-    compareSequentially([
-      compare<(int, int, _AStarState)>((item) => item.$1),
-      compare<(int, int, _AStarState)>((item) => item.$2),
-    ]),
-  ); // 元素为 (f, g, state)
-  cost[startState] = 0;
-  pq.add((startH, 0, startState));
-  void addState(_AStarState newState, _AStarState state, int newG) {
-    if (cost[newState] == null || newG < cost[newState]!) {
-      final newH = heuristic(newState, bestCost, newG);
-      if (newH == null) return;
-      final newF = newG + newH;
-      if (bestCost == null || newF < bestCost) {
-        cost[newState] = newG;
-        prev[newState] = state;
-        pq.add((newF, newG, newState));
+  // 资源点超过上限，不再进行 A* 搜索
+  final approximateOnly = navigateExceedsExactSearchLimit(arguments.resources.length);
+  if (!approximateOnly) {
+    final startH = heuristic(startState, bestCost, 0);
+    if (startH == null) return []; // 起点状态无解
+    final cost = <_AStarState, int>{};
+    final pq = HeapPriorityQueue<(int, int, _AStarState)>(
+      compareSequentially([
+        compare<(int, int, _AStarState)>((item) => item.$1),
+        compare<(int, int, _AStarState)>((item) => item.$2),
+      ]),
+    ); // 元素为 (f, g, state)
+    cost[startState] = 0;
+    pq.add((startH, 0, startState));
+    void addState(_AStarState newState, _AStarState state, int newG) {
+      if (cost[newState] == null || newG < cost[newState]!) {
+        final newH = heuristic(newState, bestCost, newG);
+        if (newH == null) return;
+        final newF = newG + newH;
+        if (bestCost == null || newF < bestCost) {
+          cost[newState] = newG;
+          prev[newState] = state;
+          pq.add((newF, newG, newState));
+        }
       }
     }
-  }
-  while (pq.isNotEmpty) {
-    final (f, g, state) = pq.removeFirst();
-    if (cost[state] != null && g > cost[state]!) continue; // 如果该状态已经有更优代价，跳过
-    if (bestCost != null && f >= bestCost) break; // 当前下界已不优于当前上界，结束
-    final current = state.current;
-    final arrived = state.arrived;
-    final transported = state.transported;
-    final weight = (keyResource == null || transported) ? normalWeight : keyResourceWeight;
-    // 资源全收集，到出口，更新上界
-    if (arrived.length == k) {
-      final dist = distLandmarkExit[current];
-      final total = g + dist * weight;
-      if (bestCost == null || total < bestCost) {
-        bestCost = total;
-        bestFinalState = state;
+    while (pq.isNotEmpty) {
+      final (f, g, state) = pq.removeFirst();
+      if (cost[state] != null && g > cost[state]!) continue; // 如果该状态已经有更优代价，跳过
+      if (bestCost != null && f >= bestCost) break; // 当前下界已不优于当前上界，结束
+      final current = state.current;
+      final arrived = state.arrived;
+      final transported = state.transported;
+      final weight = (keyResource == null || transported) ? normalWeight : keyResourceWeight;
+      // 资源全收集，到出口，更新上界
+      if (arrived.length == k) {
+        final dist = distLandmarkExit[current];
+        final total = g + dist * weight;
+        if (bestCost == null || total < bestCost) {
+          bestCost = total;
+          bestFinalState = state;
+        }
+        continue;
       }
-      continue;
-    }
-    // 移动到尚未收集的资源点/传送
-    for (int r = 0; r < k; r++) {
-      if (arrived.contains(r)) continue;
-      final dist = distLandmarks[current][r];
-      if (dist == null) continue;
-      final newState = _AStarState(
-        current: r,
-        arrived: arrived.add(r),
-        transported: transported || (keyResource != null && r == keyPositionLandmark!),
-      );
-      final newG = g + dist * weight;
-      addState(newState, state, newG);
+      // 移动到尚未收集的资源点/传送
+      for (int r = 0; r < k; r++) {
+        if (arrived.contains(r)) continue;
+        final dist = distLandmarks[current][r];
+        if (dist == null) continue;
+        final newState = _AStarState(
+          current: r,
+          arrived: arrived.add(r),
+          transported: transported || (keyResource != null && r == keyPositionLandmark!),
+        );
+        final newG = g + dist * weight;
+        addState(newState, state, newG);
+      }
     }
   }
 
@@ -435,7 +446,8 @@ List<Node> navigate(World world, NavigateArguments arguments) {
   // 回溯地标路径
   final List<int> path;
   if (bestFinalState == null) {
-    // 贪心解法已是最优，未找到更优解
+    // 没有找到比上界更优的精确解：
+    // 要么贪心 + 2-opt 已经最优，要么因资源点过多跳过了 A* 搜索，直接采用近似解
     path = greedyPath ?? <int>[];
   } else {
     // 回溯地标路径
