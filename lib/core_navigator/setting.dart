@@ -36,7 +36,7 @@ abstract class NavigateSettings with _$NavigateSettings {
     @Default(<GroundLayer>{}) Set<GroundLayer> resourceLayers, // 置空表示全部层级
     @Default(true) bool useKeyResource,
     @Default(true) bool useExits,
-    @Default(true) bool allowEntranceTravel,
+    @Default(false) bool allowEntranceTravel,
     // 双人模式
     @Default(false) bool useDouble,
     EntranceType? startEntrance2,

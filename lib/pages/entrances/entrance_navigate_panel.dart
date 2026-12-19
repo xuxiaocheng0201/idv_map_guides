@@ -119,6 +119,15 @@ class EntranceNavigatePanel extends StatelessWidget {
             onChanged: (value) => update(settings.copyWith(useExits: value)),
           ),
         ),
+        NavigateCard(
+          icon: Icons.swap_horiz,
+          title: S.of(context).worldsNavigateEntranceTravel,
+          trailing: Switch(
+            value: settings.allowEntranceTravel,
+            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            onChanged: (value) => update(settings.copyWith(allowEntranceTravel: value)),
+          ),
+        ),
       ],
     );
   }

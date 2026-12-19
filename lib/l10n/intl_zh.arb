@@ -214,6 +214,7 @@
   "worldsNavigateResourceAll": "全部刷点",
   "worldsNavigateKeyResource": "优先抵达缪斯房",
   "worldsNavigateExit": "导航至出口结束",
+  "worldsNavigateEntranceTravel": "出入口间移动",
   "worldsNavigateResourceLimitHint": "资源点数过多，当前为近似求解",
   "worldsNavigatePathLength": "导航总路程",
   "worldsNavigateDoubleMode": "双人模式",

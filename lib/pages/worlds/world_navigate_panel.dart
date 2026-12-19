@@ -256,6 +256,16 @@ class WorldNavigatePanel extends StatelessWidget {
           ),
         ),
         NavigateCard(
+          icon: Icons.swap_horiz,
+          title: S.of(context).worldsNavigateEntranceTravel,
+          stretch: true,
+          trailing: Switch(
+            value: settings.allowEntranceTravel,
+            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            onChanged: (value) => update(settings.copyWith(allowEntranceTravel: value)),
+          ),
+        ),
+        NavigateCard(
           icon: Icons.route_outlined,
           title: S.of(context).worldsNavigatePathLength,
           stretch: true,
