@@ -205,6 +205,7 @@
   "worldsNavigateResourceEditExit": "Exit mark",
   "worldsNavigateResourceClear": "Clear",
   "worldsNavigateResourceScope": "Resource scope",
+  "worldsNavigateResourceLayers": "Resource layers",
   "worldsNavigateResourceGuaranteed": "Guaranteed only",
   "worldsNavigateResourceAll": "All points",
   "worldsNavigateKeyResource": "Prioritize muse room",

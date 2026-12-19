@@ -1,3 +1,5 @@
+import 'package:idv_map_guides/core/data.dart';
+import 'package:idv_map_guides/core_data/l10n.dart';
 import 'package:material_ui/material_ui.dart';
 
 const ButtonStyle navigateCompactSegmentStyle = ButtonStyle(
@@ -118,6 +120,35 @@ class NavigateCard extends StatelessWidget {
           body,
         ],
       ),
+    );
+  }
+}
+
+class NavigateLayerSegments extends StatelessWidget {
+  final List<GroundLayer> allLayers;
+  final Set<GroundLayer> selected;
+  final ValueChanged<Set<GroundLayer>> onChanged;
+
+  const NavigateLayerSegments({
+    super.key,
+    required this.allLayers,
+    required this.selected,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SegmentedButton<GroundLayer>(
+      segments: [
+        for (final layer in allLayers)
+          ButtonSegment<GroundLayer>(value: layer, label: Text(layerLabel(context, layer))),
+      ],
+      selected: selected,
+      showSelectedIcon: false,
+      multiSelectionEnabled: true,
+      emptySelectionAllowed: false,
+      onSelectionChanged: onChanged,
+      style: navigateCompactSegmentStyle,
     );
   }
 }

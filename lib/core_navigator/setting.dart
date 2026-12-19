@@ -33,6 +33,7 @@ abstract class NavigateSettings with _$NavigateSettings {
     // 单人模式
     EntranceType? startEntrance,
     @Default(ResourceScope.guaranteed) ResourceScope resourceScope,
+    @Default(<GroundLayer>{}) Set<GroundLayer> resourceLayers, // 置空表示全部层级
     @Default(true) bool useKeyResource,
     @Default(true) bool useExits,
     @Default(true) bool allowEntranceTravel,
@@ -45,14 +46,22 @@ abstract class NavigateSettings with _$NavigateSettings {
     Set<Node>? overrideResources,
   }) = _NavigateSettings;
 
-  Set<Node> resolveResources(Set<Node> resources, Set<Node> possibleResources) {
-    final override = overrideResources;
-    if (override != null) return override;
-    return switch (resourceScope) {
+  Set<GroundLayer> resolveResourceLayers(List<GroundLayer> allLayers) {
+    final selected = resourceLayers.where(allLayers.contains).toSet();
+    return selected.isEmpty ? allLayers.toSet() : selected;
+  }
+
+  NavigateSettings selectResourceLayers(Set<GroundLayer> layers, List<GroundLayer> allLayers) =>
+      copyWith(resourceLayers: layers.containsAll(allLayers) ? <GroundLayer>{} : layers);
+
+  Set<Node> resolveResources(Set<Node> resources, Set<Node> possibleResources, {List<GroundLayer>? allLayers}) {
+    final scope = overrideResources ?? switch (resourceScope) {
       ResourceScope.none => <Node>{},
       ResourceScope.guaranteed => resources,
       ResourceScope.all => <Node>{...resources, ...possibleResources},
     };
+    final layers = allLayers == null ? resourceLayers : resolveResourceLayers(allLayers);
+    return layers.isEmpty ? scope : scope.where((node) => layers.contains(node.layer)).toSet();
   }
 }
 
@@ -70,7 +79,7 @@ abstract class UnionNavigateArguments with _$UnionNavigateArguments {
     final info = provider.navigateInfos(world);
     return NavigateArguments(
       start: setting.overrideStart ?? world.entranceNode(setting.startEntrance ?? defaultEntrance)!,
-      resources: setting.resolveResources(info.resources, info.possibleResources),
+      resources: setting.resolveResources(info.resources, info.possibleResources, allLayers: provider.allLayers),
       exits: setting.useExits ? info.exits.map((e) => world.entranceNode(e)!).toSet() : <Node>{},
       keyResource: setting.useKeyResource ? info.keyResource : null,
       entranceLinks: setting.allowEntranceTravel
@@ -85,7 +94,7 @@ abstract class UnionNavigateArguments with _$UnionNavigateArguments {
     return NavigateDoubleArguments(
       start1: setting.overrideStart ?? world.entranceNode(setting.startEntrance ?? defaultEntrance)!,
       start2: setting.overrideStart2 ?? world.entranceNode(setting.startEntrance2 ?? setting.startEntrance ?? defaultEntrance)!,
-      resources: setting.resolveResources(info.resources, info.possibleResources),
+      resources: setting.resolveResources(info.resources, info.possibleResources, allLayers: provider.allLayers),
       exits: setting.useExits ? info.exits.map((e) => world.entranceNode(e)!).toSet() : <Node>{},
       keyResource: setting.useKeyResource ? info.keyResource : null,
       entranceLinks: setting.allowEntranceTravel

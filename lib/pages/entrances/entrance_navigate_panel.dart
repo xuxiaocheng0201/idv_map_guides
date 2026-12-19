@@ -1,3 +1,4 @@
+import 'package:idv_map_guides/core/data.dart';
 import 'package:idv_map_guides/core/world.dart';
 import 'package:idv_map_guides/core_data/l10n.dart';
 import 'package:idv_map_guides/core_navigator/setting.dart';
@@ -8,12 +9,14 @@ import 'package:material_ui/material_ui.dart';
 class EntranceNavigatePanel extends StatelessWidget {
   final NavigateSettings settings;
   final List<EntranceType> entrances;
+  final List<GroundLayer> allLayers;
   final ValueChanged<NavigateSettings> onSettingsChanged;
 
   const EntranceNavigatePanel({
     super.key,
     required this.settings,
     required this.entrances,
+    required this.allLayers,
     required this.onSettingsChanged,
   });
 
@@ -88,6 +91,16 @@ class EntranceNavigatePanel extends StatelessWidget {
             style: navigateCompactSegmentStyle,
           ),
         ),
+        if (allLayers.length > 1)
+          NavigateCard(
+            icon: Icons.layers_outlined,
+            title: S.of(context).worldsNavigateResourceLayers,
+            body: NavigateLayerSegments(
+              allLayers: allLayers,
+              selected: settings.resolveResourceLayers(allLayers),
+              onChanged: (layers) => update(settings.selectResourceLayers(layers, allLayers)),
+            ),
+          ),
         NavigateCard(
           icon: Icons.key,
           title: S.of(context).worldsNavigateKeyResource,

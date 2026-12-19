@@ -209,6 +209,7 @@
   "worldsNavigateResourceEditExit": "退出标记",
   "worldsNavigateResourceClear": "清空",
   "worldsNavigateResourceScope": "资源点范围",
+  "worldsNavigateResourceLayers": "资源点层级",
   "worldsNavigateResourceGuaranteed": "仅必刷点",
   "worldsNavigateResourceAll": "全部刷点",
   "worldsNavigateKeyResource": "优先抵达缪斯房",

@@ -189,7 +189,7 @@ class _WorldListPageState extends State<WorldListPage> {
             final doubleArguments = navigateArguments?.twoArgument(settings);
             final navigateDouble = settings.useDouble;
             final origin = manager.provider.navigateInfos(world);
-            final hasKeyResource = origin.keyResource != null && settings.resolveResources(origin.resources, origin.possibleResources).contains(origin.keyResource!.position);
+            final hasKeyResource = origin.keyResource != null && settings.resolveResources(origin.resources, origin.possibleResources, allLayers: layers).contains(origin.keyResource!.position);
             Future<dynamic>? navigationFuture;
             if (navigateArguments != null) {
               navigationFuture = navigateDouble
@@ -299,6 +299,7 @@ class _WorldListPageState extends State<WorldListPage> {
                           child: SingleChildScrollView(
                             child: WorldNavigatePanel(
                               settings: settings,
+                              allLayers: layers,
                               oneArguments: oneArguments,
                               doubleArguments: doubleArguments,
                               path1: path1,
@@ -373,7 +374,7 @@ class _WorldListPageState extends State<WorldListPage> {
       case NavigateEditMode.resource:
         final groupIds = world.structureResourceGroupIds(cell.structureId!);
         final targets = world.structureResourceGroup(cell.structureId!);
-        final selected = Set<Node>.of(settings.resolveResources(world.resources, world.possibleResources));
+        final selected = Set<Node>.of(settings.resolveResources(world.resources, world.possibleResources, allLayers: layers));
         if (targets.isEmpty) {
           final manual = selected.where((node) {
             if (world.allResources.contains(node)) return false;

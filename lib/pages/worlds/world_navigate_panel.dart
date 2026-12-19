@@ -22,6 +22,7 @@ enum NavigatePathView {
 
 class WorldNavigatePanel extends StatelessWidget {
   final NavigateSettings settings;
+  final List<GroundLayer> allLayers;
   final NavigateArguments? oneArguments;
   final NavigateDoubleArguments? doubleArguments;
   final List<Node>? path1;
@@ -37,6 +38,7 @@ class WorldNavigatePanel extends StatelessWidget {
   const WorldNavigatePanel({
     super.key,
     required this.settings,
+    required this.allLayers,
     required this.oneArguments,
     required this.doubleArguments,
     required this.path1,
@@ -204,6 +206,17 @@ class WorldNavigatePanel extends StatelessWidget {
             style: navigateCompactSegmentStyle,
           ),
         ),
+        if (allLayers.length > 1)
+          NavigateCard(
+            icon: Icons.layers_outlined,
+            title: S.of(context).worldsNavigateResourceLayers,
+            stretch: true,
+            body: NavigateLayerSegments(
+              allLayers: allLayers,
+              selected: settings.resolveResourceLayers(allLayers),
+              onChanged: (layers) => update(settings.selectResourceLayers(layers, allLayers)),
+            ),
+          ),
         if (approximatePath)
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 2, 12, 2),

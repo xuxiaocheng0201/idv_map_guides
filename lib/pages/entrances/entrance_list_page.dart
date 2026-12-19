@@ -126,6 +126,7 @@ class _EntranceFeaturePageState extends State<EntranceFeaturePage> with SingleTi
                       child: EntranceNavigatePanel(
                         settings: _defaultNavigateSettings,
                         entrances: manager.provider.validEntrances,
+                        allLayers: manager.provider.allLayers,
                         onSettingsChanged: (value) => setState(() => _defaultNavigateSettings = value),
                       ),
                     ),
