@@ -1,8 +1,10 @@
 import 'package:idv_map_guides/core/data.dart';
 import 'package:idv_map_guides/core/world.dart';
 import 'package:idv_map_guides/core_data/l10n.dart';
+import 'package:idv_map_guides/core_navigator/navigator.dart';
 import 'package:idv_map_guides/core_navigator/setting.dart';
 import 'package:idv_map_guides/generated/l10n.dart';
+import 'package:idv_map_guides/pages/navigate/navigate_advanced.dart';
 import 'package:idv_map_guides/pages/navigate/navigate_card.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -10,6 +12,8 @@ class EntranceNavigatePanel extends StatelessWidget {
   final NavigateSettings settings;
   final List<EntranceType> entrances;
   final List<GroundLayer> allLayers;
+  final NavigateWeights defaultWeights;
+  final bool hasKeyResource;
   final ValueChanged<NavigateSettings> onSettingsChanged;
 
   const EntranceNavigatePanel({
@@ -17,6 +21,8 @@ class EntranceNavigatePanel extends StatelessWidget {
     required this.settings,
     required this.entrances,
     required this.allLayers,
+    required this.defaultWeights,
+    required this.hasKeyResource,
     required this.onSettingsChanged,
   });
 
@@ -127,6 +133,15 @@ class EntranceNavigatePanel extends StatelessWidget {
             materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
             onChanged: (value) => update(settings.copyWith(allowEntranceTravel: value)),
           ),
+        ),
+        NavigateWeightsSection(
+          weights: settings.overrideWeights ?? defaultWeights,
+          useDouble: settings.useDouble,
+          hasKeyResource: hasKeyResource && settings.useKeyResource,
+          onChanged: (value) => update(settings.copyWith(overrideWeights: value)),
+          onReset: settings.overrideWeights == null
+              ? null
+              : () => update(settings.copyWith(overrideWeights: null)),
         ),
       ],
     );

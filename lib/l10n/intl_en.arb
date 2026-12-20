@@ -214,5 +214,19 @@
   "worldsNavigateResourceLimitHint": "Too many resources, an approximate route is used",
   "worldsNavigatePathLength": "Total length",
   "worldsNavigateDoubleMode": "Double mode",
-  "worldsNavigateDoubleStartNode": "Second start"
+  "worldsNavigateDoubleStartNode": "Second start",
+  "worldsNavigateAdvanced": "Advanced",
+  "worldsNavigateAdvancedHint": "Tune per-phase move weights",
+  "worldsNavigateAdvancedReset": "Restore map defaults",
+  "worldsNavigateWeightsSingle": "Single mode weights",
+  "worldsNavigateWeightsDouble": "Double mode weights",
+  "worldsNavigateWeightNormal": "Normal moves",
+  "worldsNavigateWeightNormalHint": "Weight per step once the key resource is obtained (or the map has none)",
+  "worldsNavigateWeightKeyResource": "Before key resource",
+  "worldsNavigateWeightKeyResourceHint": "Weight per step before the key resource is obtained; higher prioritizes it",
+  "worldsNavigateWeightWaiting": "While waiting",
+  "worldsNavigateWeightWaitingHint": "Weight per step for the other player while a teammate waits at the key resource",
+  "worldsNavigateWeightHint": "Higher values make navigation prefer fewer moves in that phase",
+  "worldsNavigateWeightDecrease": "Decrease weight",
+  "worldsNavigateWeightIncrease": "Increase weight"
 }

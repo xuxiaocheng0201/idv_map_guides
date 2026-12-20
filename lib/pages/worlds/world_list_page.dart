@@ -306,6 +306,7 @@ class _WorldListPageState extends State<WorldListPage> {
                               path2: path2,
                               loading: loading,
                               hasKeyResource: hasKeyResource,
+                              defaultWeights: origin.navigateWeights,
                               pathView: _navigatePathView,
                               editMode: _navigateEditMode,
                               onSettingsChanged: (value) => setState(() => _navigateSettings[_currentWorld] = value),

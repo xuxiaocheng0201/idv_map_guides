@@ -6,6 +6,7 @@ import 'package:idv_map_guides/core_data/classification.dart';
 import 'package:idv_map_guides/core_data/l10n.dart';
 import 'package:idv_map_guides/core_data/worlds.dart';
 import 'package:idv_map_guides/core_data/worlds_base.dart';
+import 'package:idv_map_guides/core_navigator/navigator.dart';
 import 'package:idv_map_guides/core_navigator/setting.dart';
 import 'package:idv_map_guides/generated/l10n.dart';
 import 'package:idv_map_guides/main.dart';
@@ -44,6 +45,9 @@ class _EntranceFeaturePageState extends State<EntranceFeaturePage> with SingleTi
   NavigateSettings _defaultNavigateSettings = NavigateSettings();
   bool _showNavigateProperties = false;
 
+  NavigateWeights _mapWeights = const NavigateWeights();
+  bool _hasKeyResource = false;
+
   @override
   void initState() {
     super.initState();
@@ -62,6 +66,8 @@ class _EntranceFeaturePageState extends State<EntranceFeaturePage> with SingleTi
 
   Future<void> _loadAllData() async {
     try {
+      NavigateWeights? mapWeights;
+      var hasKeyResource = false;
       for (final entrance in manager.provider.validEntrances) {
         final featureMap = SplayTreeMap<EntranceFeature, LinkedHashMap<BoolList, List<BaseWorldsEnums>>>();
         for (final worldType in manager.provider.allWorlds) {
@@ -73,9 +79,14 @@ class _EntranceFeaturePageState extends State<EntranceFeaturePage> with SingleTi
             equals: (a, b) => const ListEquality<bool>().equals(a, b),
             hashCode: (a) => const ListEquality<bool>().hash(a),
           )).putIfAbsent(signature, () => []).add(worldType);
+          final infos = manager.provider.navigateInfos(world);
+          mapWeights ??= infos.navigateWeights;
+          hasKeyResource |= infos.keyResource != null;
         }
         _worlds[entrance] = featureMap;
       }
+      _mapWeights = mapWeights ?? const NavigateWeights();
+      _hasKeyResource = hasKeyResource;
       if (mounted) setState(() => _loading = false);
     } catch (e, st) {
       Sentry.captureException(e, stackTrace: st);
@@ -127,6 +138,8 @@ class _EntranceFeaturePageState extends State<EntranceFeaturePage> with SingleTi
                         settings: _defaultNavigateSettings,
                         entrances: manager.provider.validEntrances,
                         allLayers: manager.provider.allLayers,
+                        defaultWeights: _mapWeights,
+                        hasKeyResource: _hasKeyResource,
                         onSettingsChanged: (value) => setState(() => _defaultNavigateSettings = value),
                       ),
                     ),

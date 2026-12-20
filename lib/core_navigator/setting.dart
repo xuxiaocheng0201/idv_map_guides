@@ -44,6 +44,7 @@ abstract class NavigateSettings with _$NavigateSettings {
     Node? overrideStart,
     Node? overrideStart2,
     Set<Node>? overrideResources,
+    NavigateWeights? overrideWeights,
   }) = _NavigateSettings;
 
   Set<GroundLayer> resolveResourceLayers(List<GroundLayer> allLayers) {
@@ -85,7 +86,7 @@ abstract class UnionNavigateArguments with _$UnionNavigateArguments {
       entranceLinks: setting.allowEntranceTravel
         ? info.entranceLinks.map((e, v) => MapEntry((world.entranceNode(e.$1)!, world.entranceNode(e.$2)!), v))
         : <(Node, Node), int>{},
-      weights: info.navigateWeights,
+      weights: setting.overrideWeights ?? info.navigateWeights,
     );
   }
 
@@ -100,7 +101,7 @@ abstract class UnionNavigateArguments with _$UnionNavigateArguments {
       entranceLinks: setting.allowEntranceTravel
         ? info.entranceLinks.map((e, v) => MapEntry((world.entranceNode(e.$1)!, world.entranceNode(e.$2)!), v))
         : <(Node, Node), int>{},
-      weights: info.navigateWeights,
+      weights: setting.overrideWeights ?? info.navigateWeights,
     );
   }
 }

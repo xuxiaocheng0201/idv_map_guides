@@ -218,5 +218,19 @@
   "worldsNavigateResourceLimitHint": "资源点数过多，当前为近似求解",
   "worldsNavigatePathLength": "导航总路程",
   "worldsNavigateDoubleMode": "双人模式",
-  "worldsNavigateDoubleStartNode": "第二人起点"
+  "worldsNavigateDoubleStartNode": "第二人起点",
+  "worldsNavigateAdvanced": "高级设置",
+  "worldsNavigateAdvancedHint": "调整各阶段移动权重",
+  "worldsNavigateAdvancedReset": "恢复地图默认",
+  "worldsNavigateWeightsSingle": "单人模式权重",
+  "worldsNavigateWeightsDouble": "双人模式权重",
+  "worldsNavigateWeightNormal": "普通移动",
+  "worldsNavigateWeightNormalHint": "关键资源已取得（或地图无关键资源）时，每步移动的权重",
+  "worldsNavigateWeightKeyResource": "关键资源前移动",
+  "worldsNavigateWeightKeyResourceHint": "关键资源尚未取得时，每步移动的权重；数值越大越倾向于先取得关键资源",
+  "worldsNavigateWeightWaiting": "等待队友时移动",
+  "worldsNavigateWeightWaitingHint": "队友已在关键资源点等待时，另一人每步移动的权重",
+  "worldsNavigateWeightHint": "数值越大，导航越倾向于减少该阶段的移动",
+  "worldsNavigateWeightDecrease": "减小权重",
+  "worldsNavigateWeightIncrease": "增大权重"
 }
