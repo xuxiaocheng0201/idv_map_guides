@@ -175,7 +175,18 @@ class _WorldListPageState extends State<WorldListPage> {
             if (snapshot.connectionState != ConnectionState.done) {
               return const Center(child: CircularProgressIndicator());
             }
-            final world = snapshot.requireData;
+            if (snapshot.hasError || !snapshot.hasData) {
+              if (snapshot.hasError) {
+                Sentry.captureException(snapshot.error, stackTrace: snapshot.stackTrace);
+              }
+              return Center(
+                child: IconButton(
+                  icon: const Icon(Icons.refresh),
+                  onPressed: () => setState(() {}),
+                ),
+              );
+            }
+            final world = snapshot.data!;
             final layer = layers[_currentLayerIndex];
             final settings = _currentSettings;
             final navigateArguments = _navigateMode

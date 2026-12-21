@@ -19,6 +19,7 @@ class WorldsManager<W extends BaseWorldsEnums> {
   WorldsManager({required this.provider});
 
   Future<Uint8List> _loadAssets(String file) async {
+    final path = 'assets/maps/${provider.type.assets}/${provider.difficulty.assets}/$file';
     Sentry.addBreadcrumb(Breadcrumb(
       message: 'loadAssets',
       data: {
@@ -27,7 +28,21 @@ class WorldsManager<W extends BaseWorldsEnums> {
         'file': file,
       },
     ));
-    return Uint8List.sublistView(await rootBundle.load('assets/maps/${provider.type.assets}/${provider.difficulty.assets}/$file'));
+    try {
+      return Uint8List.sublistView(await rootBundle.load(path));
+    } catch (e) {
+      // Service Worker 首次安装或版本切换时偶尔会拿到 404，稍后重试一次通常可以恢复。
+      Sentry.addBreadcrumb(Breadcrumb(
+        message: 'loadAssets retry',
+        level: SentryLevel.warning,
+        data: {
+          'file': file,
+          'error': '$e',
+        },
+      ));
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+      return Uint8List.sublistView(await rootBundle.load(path));
+    }
   }
 
   Future<Uint8List> _loadPrecomputedAssets(String file) async {
@@ -141,9 +156,24 @@ class WorldsManager<W extends BaseWorldsEnums> {
 
   void preload() {
     for (final world in provider.allWorlds) {
-      unawaited(_getWorld(world));
+      unawaited(_preloadWorld(world));
       unawaited(_getPrecomputedNavigator(world));
       unawaited(_getPrecomputedNavigatorDouble(world));
+    }
+  }
+
+  bool _preloadErrorReported = false;
+  Future<void> _preloadWorld(W world) async {
+    try {
+      await _getWorld(world);
+    } catch (e, st) {
+      if (!_preloadErrorReported) {
+        _preloadErrorReported = true;
+        Sentry.captureException(e, stackTrace: st);
+      }
+      if (kDebugMode) {
+        print('preload world `${world.name}` failed: $e');
+      }
     }
   }
 

@@ -68,6 +68,7 @@ class _EntranceFeaturePageState extends State<EntranceFeaturePage> with SingleTi
     try {
       NavigateWeights? mapWeights;
       var hasKeyResource = false;
+      _worlds.clear();
       for (final entrance in manager.provider.validEntrances) {
         final featureMap = SplayTreeMap<EntranceFeature, LinkedHashMap<BoolList, List<BaseWorldsEnums>>>();
         for (final worldType in manager.provider.allWorlds) {
@@ -90,7 +91,12 @@ class _EntranceFeaturePageState extends State<EntranceFeaturePage> with SingleTi
       if (mounted) setState(() => _loading = false);
     } catch (e, st) {
       Sentry.captureException(e, stackTrace: st);
-      if (mounted) setState(() { _loading = false; _loadError = true; });
+      if (mounted) {
+        setState(() {
+          _loading = false;
+          _loadError = true;
+        });
+      }
     }
   }
 
@@ -176,7 +182,10 @@ class _EntranceFeaturePageState extends State<EntranceFeaturePage> with SingleTi
   }
 
   Widget _buildFeatureTabBar(BuildContext context, EntranceType entrance) {
-    final worlds = _worlds[entrance]!;
+    final worlds = _worlds[entrance];
+    if (worlds == null || worlds.isEmpty) {
+      return Center(child: Text(S.of(context).loadError));
+    }
     return DefaultTabController(
       length: worlds.length,
       child: Column(
@@ -227,10 +236,18 @@ class _EntranceFeaturePageState extends State<EntranceFeaturePage> with SingleTi
                       return const Center(child: CircularProgressIndicator());
                     }
                     if (snapshot.hasError) {
-                      Sentry.captureException(snapshot.error!, stackTrace: snapshot.stackTrace!);
-                      return const Center(child: Text('error'));
+                      Sentry.captureException(snapshot.error, stackTrace: snapshot.stackTrace);
+                      return Center(
+                        child: IconButton(
+                          icon: const Icon(Icons.refresh),
+                          onPressed: () => setState(() {}),
+                        ),
+                      );
                     }
-                    final world = snapshot.requireData;
+                    final world = snapshot.data;
+                    if (world == null) {
+                      return const Center(child: Icon(Icons.error_outline));
+                    }
                     return InkWell(
                       onTap: () {
                         final arguments = WorldListPageArguments(
