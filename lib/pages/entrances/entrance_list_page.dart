@@ -48,6 +48,9 @@ class _EntranceFeaturePageState extends State<EntranceFeaturePage> with SingleTi
   NavigateWeights _mapWeights = const NavigateWeights();
   bool _hasKeyResource = false;
 
+  final Map<BaseWorldsEnums, bool> _suspiciousWorlds = {};
+  bool get _hasSuspiciousStructures => _suspiciousWorlds.values.any((suspicious) => suspicious);
+
   @override
   void initState() {
     super.initState();
@@ -69,6 +72,7 @@ class _EntranceFeaturePageState extends State<EntranceFeaturePage> with SingleTi
       NavigateWeights? mapWeights;
       var hasKeyResource = false;
       _worlds.clear();
+      _suspiciousWorlds.clear();
       for (final entrance in manager.provider.validEntrances) {
         final featureMap = SplayTreeMap<EntranceFeature, LinkedHashMap<BoolList, List<BaseWorldsEnums>>>();
         for (final worldType in manager.provider.allWorlds) {
@@ -83,6 +87,7 @@ class _EntranceFeaturePageState extends State<EntranceFeaturePage> with SingleTi
           final infos = manager.provider.navigateInfos(world);
           mapWeights ??= infos.navigateWeights;
           hasKeyResource |= infos.keyResource != null;
+          _suspiciousWorlds[worldType] = world.suspiciousStructures.isNotEmpty;
         }
         _worlds[entrance] = featureMap;
       }
@@ -106,6 +111,14 @@ class _EntranceFeaturePageState extends State<EntranceFeaturePage> with SingleTi
       appBar: AppBar(
         title: Text(S.of(context).entrancesChooseMap(manager.provider.type.label(context), manager.provider.difficulty.label(context))),
         actions: [
+          if (editorMode.value && !_loading && _hasSuspiciousStructures)
+            const Tooltip(
+              message: '当前难度下存在需要校对的结构',
+              child: Padding(
+                padding: EdgeInsets.symmetric(horizontal: 8),
+                child: Icon(Icons.report_gmailerrorred, color: Colors.red, size: 20),
+              ),
+            ),
           IconButton(
             onPressed: _loading ? null : () => setState(() => _showNavigateProperties = !_showNavigateProperties),
             icon: Icon(_showNavigateProperties ? Icons.settings : Icons.settings_outlined),
@@ -223,6 +236,10 @@ class _EntranceFeaturePageState extends State<EntranceFeaturePage> with SingleTi
         itemBuilder: (context, index) {
           final worlds = worldsList[index];
           final firstWorld = worlds.first;
+          final suspiciousWorlds = [
+            for (final worldType in worlds)
+              if (_suspiciousWorlds[worldType] ?? false) worldType,
+          ];
           return LayoutBuilder(
             builder: (context, constraints) {
               return Tooltip(
@@ -268,8 +285,28 @@ class _EntranceFeaturePageState extends State<EntranceFeaturePage> with SingleTi
                           arguments: arguments,
                         );
                       },
-                      child: CustomPaint(
-                        painter: _painter(world, firstWorld, entrance),
+                      child: Stack(
+                        children: [
+                          Positioned.fill(
+                            child: CustomPaint(
+                              painter: _painter(world, firstWorld, entrance),
+                            ),
+                          ),
+                          if (editorMode.value && suspiciousWorlds.isNotEmpty)
+                            Positioned(
+                              top: 2,
+                              right: 2,
+                              child: Container(
+                                width: 14,
+                                height: 14,
+                                decoration: BoxDecoration(
+                                  color: Colors.red,
+                                  shape: BoxShape.circle,
+                                  border: Border.all(color: Colors.white, width: 1.5),
+                                ),
+                              ),
+                            ),
+                        ],
                       ),
                     );
                   },
