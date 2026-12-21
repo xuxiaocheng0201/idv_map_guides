@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:idv_map_guides/generated/l10n.dart';
+import 'package:idv_map_guides/localization.dart';
 import 'package:idv_map_guides/pages/editors/editor_store.dart';
 import 'package:idv_map_guides/pages/editors/structures_editor_page.dart';
 import 'package:idv_map_guides/pages/editors/world_editor_page.dart';
@@ -42,11 +43,7 @@ class MyApp extends StatelessWidget {
       child: SafeArea(
         child: MaterialApp(
           debugShowCheckedModeBanner: false,
-          localizationsDelegates: [
-            S.delegate,
-            ...GlobalMaterialLocalizations.delegates,
-          ],
-          // localizationsDelegates: S.localizationsDelegates,
+          localizationsDelegates: appLocalizationsDelegates,
           supportedLocales: S.supportedLocales,
           onGenerateTitle: (context) => S.of(context).title,
           navigatorKey: navigatorKey,
@@ -68,16 +65,23 @@ class MyApp extends StatelessWidget {
                   if (!editorMode.value) return null;
                   final structArgs = settings.arguments as EditorRouteArguments?;
                   if (structArgs == null) return null;
-                  return (context) => StructuresEditorPage(mapKey: structArgs.mapKey, store: structArgs.store);
+                  return (context) => StructuresEditorPage(
+                    mapKey: structArgs.mapKey,
+                    store: structArgs.store,
+                  );
                 case Routes.editorWorld:
                   if (!editorMode.value) return null;
                   final worldArgs = settings.arguments as EditorRouteArguments?;
                   if (worldArgs == null) return null;
-                  return (context) => WorldEditorPage(mapKey: worldArgs.mapKey, store: worldArgs.store);
+                  return (context) => WorldEditorPage(
+                    mapKey: worldArgs.mapKey,
+                    store: worldArgs.store,
+                  );
                 default:
                   return null;
               }
             }
+
             final builder = resolve(settings);
             if (builder == null) {
               return MaterialPageRoute(
@@ -85,15 +89,10 @@ class MyApp extends StatelessWidget {
                 builder: (context) => const HomePage(),
               );
             }
-            return MaterialPageRoute(
-              settings: settings,
-              builder: builder,
-            );
+            return MaterialPageRoute(settings: settings, builder: builder);
           },
           navigatorObservers: [
-            SentryNavigatorObserver(
-              setRouteNameAsTransaction: true,
-            ),
+            SentryNavigatorObserver(setRouteNameAsTransaction: true),
           ],
         ),
       ),
