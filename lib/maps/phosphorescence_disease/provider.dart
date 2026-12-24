@@ -141,12 +141,9 @@ EntranceFeature _inferEntranceFeature(World world, PhosphorescenceDiseaseEntranc
 ({int maxX, int maxY, int minX, int minY})? _entranceThumbnail(BaseWorldsEnums world, PhosphorescenceDiseaseEntranceType entrance) {
   const entranceLeft = (minX: -1, maxX: 5, minY: -1, maxY: 5);
   const entranceRight = (minX: -5, maxX: 1, minY: -1, maxY: 5);
-  const entranceLeftRevert = (minX: -5, maxX: 1, minY: -5, maxY: 1);
-  const entranceRightRevert = (minX: -1, maxX: 5, minY: -5, maxY: 1);
-  final isRevert = world == PhosphorescenceDiseaseNightmareWorlds.map20;
   return switch (entrance) {
-    PhosphorescenceDiseaseEntranceType.entranceLeft => !isRevert ? entranceLeft : entranceLeftRevert,
-    PhosphorescenceDiseaseEntranceType.entranceRight => !isRevert ? entranceRight : entranceRightRevert,
+    PhosphorescenceDiseaseEntranceType.entranceLeft => entranceLeft,
+    PhosphorescenceDiseaseEntranceType.entranceRight => entranceRight,
     PhosphorescenceDiseaseEntranceType.entranceRailway => null,
     PhosphorescenceDiseaseEntranceType.main ||
     PhosphorescenceDiseaseEntranceType.minecartB2A ||
@@ -176,8 +173,7 @@ enum PhosphorescenceDiseaseNightmareWorlds implements BaseWorldsEnums {
   map16,
   map17,
   map18,
-  map19,
-  map20;
+  map19;
 
   int get _assertIndex => switch (this) {
     PhosphorescenceDiseaseNightmareWorlds.map1 => 1,
@@ -199,7 +195,6 @@ enum PhosphorescenceDiseaseNightmareWorlds implements BaseWorldsEnums {
     PhosphorescenceDiseaseNightmareWorlds.map17 => 17,
     PhosphorescenceDiseaseNightmareWorlds.map18 => 18,
     PhosphorescenceDiseaseNightmareWorlds.map19 => 19,
-    PhosphorescenceDiseaseNightmareWorlds.map20 => 20,
   };
 }
 
@@ -213,6 +208,7 @@ class PhosphorescenceDiseaseWorldsNightmareProvider extends WorldsProvider<Phosp
     PhosphorescenceDiseaseLayer.level1,
     PhosphorescenceDiseaseLayer.level2,
     PhosphorescenceDiseaseLayer.level3,
+    PhosphorescenceDiseaseLayer.level4,
   ];
   @override List<EntranceType> get validEntrances => const <EntranceType>[
     PhosphorescenceDiseaseEntranceType.entranceLeft,

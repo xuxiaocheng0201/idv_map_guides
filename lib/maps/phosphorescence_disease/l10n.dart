@@ -124,7 +124,6 @@ extension PhosphorescenceDiseaseNightmareWorldsL10n on PhosphorescenceDiseaseNig
       PhosphorescenceDiseaseNightmareWorlds.map17 => S.of(context).worldPhosphorescenceDiseaseNightmare17,
       PhosphorescenceDiseaseNightmareWorlds.map18 => S.of(context).worldPhosphorescenceDiseaseNightmare18,
       PhosphorescenceDiseaseNightmareWorlds.map19 => S.of(context).worldPhosphorescenceDiseaseNightmare19,
-      PhosphorescenceDiseaseNightmareWorlds.map20 => S.of(context).worldPhosphorescenceDiseaseNightmare20,
     };
   }
 }
