@@ -19,6 +19,7 @@ extension TheBringerOfDoomEntranceTypeL10n on TheBringerOfDoomEntranceType {
     TheBringerOfDoomEntranceType.sideGround => S.of(context).entranceTypeTheBringerOfDoomSideGround,
     TheBringerOfDoomEntranceType.sideSecond => S.of(context).entranceTypeTheBringerOfDoomSideSecond,
     TheBringerOfDoomEntranceType.alterBasement => '地下室祭坛',
+    TheBringerOfDoomEntranceType.museTransport => '缪斯房传送',
   };
 }
 

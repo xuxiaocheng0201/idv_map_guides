@@ -79,7 +79,7 @@ EntranceFeature _inferEntranceFeature(World world, TheBringerOfDoomEntranceType 
   return switch (entrance) {
     TheBringerOfDoomEntranceType.main => TheBringerOfDoomEntranceFeature.main(_inferMainFeature(world, entrance)),
     TheBringerOfDoomEntranceType.sideGround || TheBringerOfDoomEntranceType.sideSecond => TheBringerOfDoomEntranceFeature.side(_inferSideFeature(world, entrance)),
-    TheBringerOfDoomEntranceType.alterBasement => throw StateError('invalid entrance type'),
+    TheBringerOfDoomEntranceType.alterBasement || TheBringerOfDoomEntranceType.museTransport => throw StateError('invalid entrance type'),
   };
 }
 
@@ -89,21 +89,21 @@ int _entranceLinks(TheBringerOfDoomEntranceType from, TheBringerOfDoomEntranceTy
       TheBringerOfDoomEntranceType.main => 0,
       TheBringerOfDoomEntranceType.sideGround => 15,
       TheBringerOfDoomEntranceType.sideSecond => 15,
-      TheBringerOfDoomEntranceType.alterBasement => throw StateError('invalid dest'),
+      TheBringerOfDoomEntranceType.alterBasement || TheBringerOfDoomEntranceType.museTransport => throw StateError('invalid dest'),
     },
     TheBringerOfDoomEntranceType.sideGround => switch (to) {
       TheBringerOfDoomEntranceType.main => 15,
       TheBringerOfDoomEntranceType.sideGround => 0,
       TheBringerOfDoomEntranceType.sideSecond => 20,
-      TheBringerOfDoomEntranceType.alterBasement => throw StateError('invalid dest'),
+      TheBringerOfDoomEntranceType.alterBasement || TheBringerOfDoomEntranceType.museTransport => throw StateError('invalid dest'),
     },
     TheBringerOfDoomEntranceType.sideSecond => switch (to) {
       TheBringerOfDoomEntranceType.main => 8,
       TheBringerOfDoomEntranceType.sideGround => 20,
       TheBringerOfDoomEntranceType.sideSecond => 0,
-      TheBringerOfDoomEntranceType.alterBasement => throw StateError('invalid dest'),
+      TheBringerOfDoomEntranceType.alterBasement || TheBringerOfDoomEntranceType.museTransport => throw StateError('invalid dest'),
     },
-    TheBringerOfDoomEntranceType.alterBasement => throw StateError('invalid dest'),
+    TheBringerOfDoomEntranceType.alterBasement || TheBringerOfDoomEntranceType.museTransport => throw StateError('invalid dest'),
   };
 }
 
@@ -118,20 +118,9 @@ NavigateInfos _navigateInfos(World world) {
   }
 
   final alterNode = world.entranceNode(TheBringerOfDoomEntranceType.alterBasement);
-  if (alterNode != null) {
-    // TODO: TheBringerOfDoomEntranceType
-    final museRoomId = world.rooms['muse_room']!.firstOrNull!;
-    Node? museRoomNode;
-    find: for (int x = world.minX; x <= world.maxX; x++) {
-      for (int y = world.minY; y <= world.maxY; y++) {
-        final cell = world.cell(TheBringerOfDoomLayer.ground, x, y)!;
-        if (cell.structureId == museRoomId && cell.info.resourceType == ResourceType.guaranteed) {
-          museRoomNode = Node(TheBringerOfDoomLayer.ground, x, y);
-          break find;
-        }
-      }
-    }
-    final keyResource = KeyResource(position: museRoomNode!, transport: alterNode);
+  final museRoomNode = world.entranceNode(TheBringerOfDoomEntranceType.museTransport);
+  if (alterNode != null && museRoomNode != null) {
+    final keyResource = KeyResource(position: museRoomNode, transport: alterNode);
     return NavigateInfos(
       resources: Set.of(world.resources),
       possibleResources: Set.of(world.possibleResources),

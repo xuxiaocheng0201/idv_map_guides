@@ -6,7 +6,8 @@ enum TheBringerOfDoomEntranceType implements EntranceType {
   main,
   sideGround,
   sideSecond,
-  alterBasement;
+  alterBasement,
+  museTransport;
 
   @override
   int get code => index;
@@ -17,6 +18,7 @@ enum TheBringerOfDoomEntranceType implements EntranceType {
     TheBringerOfDoomEntranceType.sideGround => true,
     TheBringerOfDoomEntranceType.sideSecond => true,
     TheBringerOfDoomEntranceType.alterBasement => false,
+    TheBringerOfDoomEntranceType.museTransport => false,
   };
 
   @override
@@ -25,5 +27,6 @@ enum TheBringerOfDoomEntranceType implements EntranceType {
     TheBringerOfDoomEntranceType.sideGround => TheBringerOfDoomLayer.ground,
     TheBringerOfDoomEntranceType.sideSecond => TheBringerOfDoomLayer.second,
     TheBringerOfDoomEntranceType.alterBasement => TheBringerOfDoomLayer.basement,
+    TheBringerOfDoomEntranceType.museTransport => TheBringerOfDoomLayer.ground,
   };
 }
