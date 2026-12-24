@@ -134,7 +134,9 @@ EntranceFeature _inferEntranceFeature(World world, PhosphorescenceDiseaseEntranc
     PhosphorescenceDiseaseEntranceType.minecartB2B ||
     PhosphorescenceDiseaseEntranceType.minecartB3A ||
     PhosphorescenceDiseaseEntranceType.minecartB3B ||
-    PhosphorescenceDiseaseEntranceType.minecartTransported => throw StateError('invalid entrance type'),
+    PhosphorescenceDiseaseEntranceType.minecartTransported ||
+    PhosphorescenceDiseaseEntranceType.lectureB4 ||
+    PhosphorescenceDiseaseEntranceType.starTransport => throw StateError('invalid entrance type'),
   };
 }
 
@@ -150,7 +152,9 @@ EntranceFeature _inferEntranceFeature(World world, PhosphorescenceDiseaseEntranc
     PhosphorescenceDiseaseEntranceType.minecartB2B ||
     PhosphorescenceDiseaseEntranceType.minecartB3A ||
     PhosphorescenceDiseaseEntranceType.minecartB3B ||
-    PhosphorescenceDiseaseEntranceType.minecartTransported => throw StateError('invalid entrance type'),
+    PhosphorescenceDiseaseEntranceType.minecartTransported ||
+    PhosphorescenceDiseaseEntranceType.lectureB4 ||
+    PhosphorescenceDiseaseEntranceType.starTransport => throw StateError('invalid entrance type'),
   };
 }
 
