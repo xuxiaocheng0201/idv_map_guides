@@ -3,6 +3,7 @@ import 'package:idv_map_guides/core/serde.dart';
 import 'package:idv_map_guides/core/world.dart';
 import 'package:idv_map_guides/core_data/classification.dart';
 import 'package:idv_map_guides/core_data/worlds_base.dart';
+import 'package:idv_map_guides/core_navigator/navigator.dart';
 import 'package:idv_map_guides/core_navigator/setting.dart';
 import 'package:idv_map_guides/maps/phosphorescence_disease/entrance.dart';
 import 'package:idv_map_guides/maps/phosphorescence_disease/feature.dart';
@@ -40,7 +41,7 @@ EntranceFeature _inferEntranceFeature(World world, PhosphorescenceDiseaseEntranc
     PhosphorescenceDiseaseEntranceType.entranceRight => PhosphorescenceDiseaseEntranceFeature.b1(_inferB1Feature(world, entrance)),
     PhosphorescenceDiseaseEntranceType.main ||
     PhosphorescenceDiseaseEntranceType.stonecutter ||
-    PhosphorescenceDiseaseEntranceType.lectureB4 ||
+    PhosphorescenceDiseaseEntranceType.churchB4 ||
     PhosphorescenceDiseaseEntranceType.starTransport => throw StateError('invalid entrance type'),
   };
 }
@@ -53,7 +54,7 @@ EntranceFeature _inferEntranceFeature(World world, PhosphorescenceDiseaseEntranc
     PhosphorescenceDiseaseEntranceType.entranceRight => entranceRight,
     PhosphorescenceDiseaseEntranceType.stonecutter => null,
     PhosphorescenceDiseaseEntranceType.main ||
-    PhosphorescenceDiseaseEntranceType.lectureB4 ||
+    PhosphorescenceDiseaseEntranceType.churchB4 ||
     PhosphorescenceDiseaseEntranceType.starTransport => throw StateError('invalid entrance type'),
   };
 }
@@ -142,10 +143,17 @@ class PhosphorescenceDiseaseWorldsNightmareProvider extends WorldsProvider<Phosp
   @override ({int maxX, int maxY, int minX, int minY})? entranceThumbnail(PhosphorescenceDiseaseNightmareWorlds world, EntranceType entrance) => _entranceThumbnail(world, entrance as PhosphorescenceDiseaseEntranceType);
   @override
   NavigateInfos navigateInfos(World world) {
+    final churchNode = world.entranceNode(PhosphorescenceDiseaseEntranceType.churchB4);
+    final starRoomNode = world.entranceNode(PhosphorescenceDiseaseEntranceType.starTransport);
+    KeyResource? keyResource;
+    if (churchNode != null && starRoomNode != null) {
+      keyResource = KeyResource(position: starRoomNode, transport: churchNode);
+    }
     return NavigateInfos(
       resources: Set.of(world.resources),
       possibleResources: Set.of(world.possibleResources),
       exits: _minecartExitNodes(world),
+      keyResource: keyResource,
     );
   }
 }

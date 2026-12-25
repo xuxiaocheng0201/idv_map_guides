@@ -7,7 +7,7 @@ enum PhosphorescenceDiseaseEntranceType implements EntranceType {
   entranceLeft,
   entranceRight,
   stonecutter,
-  lectureB4,
+  churchB4,
   starTransport;
 
   @override
@@ -16,7 +16,7 @@ enum PhosphorescenceDiseaseEntranceType implements EntranceType {
     PhosphorescenceDiseaseEntranceType.entranceLeft => 1,
     PhosphorescenceDiseaseEntranceType.entranceRight => 2,
     PhosphorescenceDiseaseEntranceType.stonecutter => 3,
-    PhosphorescenceDiseaseEntranceType.lectureB4 => 4,
+    PhosphorescenceDiseaseEntranceType.churchB4 => 4,
     PhosphorescenceDiseaseEntranceType.starTransport => 5,
   };
 
@@ -26,7 +26,7 @@ enum PhosphorescenceDiseaseEntranceType implements EntranceType {
     PhosphorescenceDiseaseEntranceType.entranceLeft => false,
     PhosphorescenceDiseaseEntranceType.entranceRight => false,
     PhosphorescenceDiseaseEntranceType.stonecutter => false,
-    PhosphorescenceDiseaseEntranceType.lectureB4 => false,
+    PhosphorescenceDiseaseEntranceType.churchB4 => false,
     PhosphorescenceDiseaseEntranceType.starTransport => false,
   };
 
@@ -36,7 +36,7 @@ enum PhosphorescenceDiseaseEntranceType implements EntranceType {
     PhosphorescenceDiseaseEntranceType.entranceLeft => PhosphorescenceDiseaseLayer.level1,
     PhosphorescenceDiseaseEntranceType.entranceRight => PhosphorescenceDiseaseLayer.level1,
     PhosphorescenceDiseaseEntranceType.stonecutter => PhosphorescenceDiseaseLayer.level2,
-    PhosphorescenceDiseaseEntranceType.lectureB4 => PhosphorescenceDiseaseLayer.level4,
+    PhosphorescenceDiseaseEntranceType.churchB4 => PhosphorescenceDiseaseLayer.level4,
     PhosphorescenceDiseaseEntranceType.starTransport => PhosphorescenceDiseaseLayer.level4,
   };
 }

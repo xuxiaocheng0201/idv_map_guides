@@ -23,7 +23,7 @@ extension PhosphorescenceDiseaseEntranceTypeL10n on PhosphorescenceDiseaseEntran
       PhosphorescenceDiseaseEntranceType.entranceLeft => S.of(context).entranceTypePhosphorescenceDiseaseTurnLeft,
       PhosphorescenceDiseaseEntranceType.entranceRight => S.of(context).entranceTypePhosphorescenceDiseaseTurnRight,
       PhosphorescenceDiseaseEntranceType.stonecutter => '切石机',
-      PhosphorescenceDiseaseEntranceType.lectureB4 => '地下演讲台',
+      PhosphorescenceDiseaseEntranceType.churchB4 => 'B4教堂',
       PhosphorescenceDiseaseEntranceType.starTransport => '寰星房传送',
     };
   }
