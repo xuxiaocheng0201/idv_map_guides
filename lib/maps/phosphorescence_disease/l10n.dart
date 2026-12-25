@@ -22,15 +22,9 @@ extension PhosphorescenceDiseaseEntranceTypeL10n on PhosphorescenceDiseaseEntran
       PhosphorescenceDiseaseEntranceType.main => '矿井',
       PhosphorescenceDiseaseEntranceType.entranceLeft => S.of(context).entranceTypePhosphorescenceDiseaseTurnLeft,
       PhosphorescenceDiseaseEntranceType.entranceRight => S.of(context).entranceTypePhosphorescenceDiseaseTurnRight,
-      PhosphorescenceDiseaseEntranceType.entranceRailway => S.of(context).entranceTypePhosphorescenceDiseaseRailway,
-      PhosphorescenceDiseaseEntranceType.minecartB2A => 'B2矿车1',
-      PhosphorescenceDiseaseEntranceType.minecartB2B => 'B2矿车2',
-      PhosphorescenceDiseaseEntranceType.minecartB3A => 'B3矿车1',
-      PhosphorescenceDiseaseEntranceType.minecartB3B => 'B3矿车2',
-      PhosphorescenceDiseaseEntranceType.minecartTransported => '矿车出口',
+      PhosphorescenceDiseaseEntranceType.stonecutter => '切石机',
       PhosphorescenceDiseaseEntranceType.lectureB4 => '地下演讲台',
       PhosphorescenceDiseaseEntranceType.starTransport => '寰星房传送',
-      PhosphorescenceDiseaseEntranceType.minecartB4 => 'B4矿车',
     };
   }
 }

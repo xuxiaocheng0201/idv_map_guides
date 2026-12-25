@@ -26,7 +26,6 @@ IdentityV Cryptic Notes maps.
 - 磷光症
 - [x] B1层左转进口
 - [x] B1层右转进口
-- [x] B2层三叉轨道
 
 3. 单人导航
 - [x] 单人全必刷点导航

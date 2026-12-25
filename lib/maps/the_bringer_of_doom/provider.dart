@@ -109,6 +109,7 @@ int _entranceLinks(TheBringerOfDoomEntranceType from, TheBringerOfDoomEntranceTy
 
 NavigateInfos _navigateInfos(World world) {
   final extrances = world.entrances.keys.where((e) => e.displayable).toSet();
+  final exitNodes = extrances.map((e) => world.entranceNode(e)!).toSet();
   final entranceLinks = <(EntranceType, EntranceType), int>{};
   for (final from in extrances) {
     for (final to in extrances) {
@@ -124,7 +125,7 @@ NavigateInfos _navigateInfos(World world) {
     return NavigateInfos(
       resources: Set.of(world.resources),
       possibleResources: Set.of(world.possibleResources),
-      exits: extrances,
+      exits: exitNodes,
       entranceLinks: entranceLinks,
       keyResource: keyResource,
       navigateWeights: const NavigateWeights(
@@ -138,7 +139,7 @@ NavigateInfos _navigateInfos(World world) {
   return NavigateInfos(
     resources: Set.of(world.resources),
     possibleResources: Set.of(world.possibleResources),
-    exits: extrances,
+    exits: exitNodes,
     entranceLinks: entranceLinks,
   );
 }

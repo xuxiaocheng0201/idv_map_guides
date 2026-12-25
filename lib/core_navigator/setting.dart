@@ -13,7 +13,7 @@ abstract class NavigateInfos with _$NavigateInfos {
   factory NavigateInfos({
     required Set<Node> resources,
     required Set<Node> possibleResources,
-    required Set<EntranceType> exits,
+    required Set<Node> exits,
     KeyResource? keyResource,
     @Default(<(EntranceType, EntranceType), int>{}) Map<(EntranceType, EntranceType), int> entranceLinks,
     @Default(NavigateWeights()) NavigateWeights navigateWeights,
@@ -81,7 +81,7 @@ abstract class UnionNavigateArguments with _$UnionNavigateArguments {
     return NavigateArguments(
       start: setting.overrideStart ?? world.entranceNode(setting.startEntrance ?? defaultEntrance)!,
       resources: setting.resolveResources(info.resources, info.possibleResources, allLayers: provider.allLayers),
-      exits: setting.useExits ? info.exits.map((e) => world.entranceNode(e)).nonNulls.toSet() : <Node>{},
+      exits: setting.useExits ? info.exits : <Node>{},
       keyResource: setting.useKeyResource ? info.keyResource : null,
       entranceLinks: setting.allowEntranceTravel
         ? info.entranceLinks.map((e, v) => MapEntry((world.entranceNode(e.$1)!, world.entranceNode(e.$2)!), v))
@@ -96,7 +96,7 @@ abstract class UnionNavigateArguments with _$UnionNavigateArguments {
       start1: setting.overrideStart ?? world.entranceNode(setting.startEntrance ?? defaultEntrance)!,
       start2: setting.overrideStart2 ?? world.entranceNode(setting.startEntrance2 ?? setting.startEntrance ?? defaultEntrance)!,
       resources: setting.resolveResources(info.resources, info.possibleResources, allLayers: provider.allLayers),
-      exits: setting.useExits ? info.exits.map((e) => world.entranceNode(e)).nonNulls.toSet() : <Node>{},
+      exits: setting.useExits ? info.exits : <Node>{},
       keyResource: setting.useKeyResource ? info.keyResource : null,
       entranceLinks: setting.allowEntranceTravel
         ? info.entranceLinks.map((e, v) => MapEntry((world.entranceNode(e.$1)!, world.entranceNode(e.$2)!), v))

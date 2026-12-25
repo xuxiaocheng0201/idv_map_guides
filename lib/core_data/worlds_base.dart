@@ -23,7 +23,7 @@ abstract class WorldsProvider<W extends BaseWorldsEnums> {
   NavigateInfos navigateInfos(World world) => NavigateInfos(
     resources: Set.of(world.resources),
     possibleResources: Set.of(world.possibleResources),
-    exits: validEntrances.toSet(),
+    exits: validEntrances.map((e) => world.entranceNode(e)).nonNulls.toSet(),
   );
   String precomputedNavigateAssets(W world) => '${worldAssets(world)}.navigator';
   String precomputedNavigateDoubleAssets(W world) => '${worldAssets(world)}.navigator.double';

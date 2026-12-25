@@ -34,110 +34,14 @@ B1EntranceFeature _inferB1Feature(World world, PhosphorescenceDiseaseEntranceTyp
   return B1EntranceFeature(cells: cells);
 }
 
-const _corridorCurveTypeName = 'corridor_curve';
-
-typedef _B2Arm = ({
-  int dx,
-  int dy,
-  Direction outward,
-  List<(Direction, B2EntranceFeatureType)> bends,
-});
-
-const _b2StairOffset = Position(x: 0, y: 1);
-const _B2Arm _b2LeftArm = (
-  dx: -2,
-  dy: 0,
-  outward: Direction.west,
-  bends: [
-    (Direction.north, B2EntranceFeatureType.bentUpward),
-    (Direction.south, B2EntranceFeatureType.bentDownward),
-  ],
-);
-const _B2Arm _b2RightArm = (
-  dx: 2,
-  dy: 0,
-  outward: Direction.east,
-  bends: [
-    (Direction.north, B2EntranceFeatureType.bentUpward),
-    (Direction.south, B2EntranceFeatureType.bentDownward),
-  ],
-);
-const _B2Arm _b2DownArm = (
-  dx: 0,
-  dy: -2,
-  outward: Direction.south,
-  bends: [
-    (Direction.west, B2EntranceFeatureType.bentLeftward),
-    (Direction.east, B2EntranceFeatureType.bentRightward),
-  ],
-);
-
-Rotation _inferB2Rotation(World world, GroundLayer layer, Position position, int structureId) {
-  final rotations = <Rotation>[];
-  for (final rotation in Rotation.values) {
-    final stair = _b2StairOffset.toWorld(rotation, position.x, position.y);
-    final cell = world.cell(layer, stair.x, stair.y);
-    if (cell?.structureId == structureId && cell?.info.isStair == StairTransport.goUp) {
-      rotations.add(rotation);
-    }
-  }
-  return rotations.single;
-}
-
-B2EntranceFeatureType _inferB2ArmFeature(World world, GroundLayer layer, Position position, Rotation rotation, _B2Arm arm) {
-  Cell? cellAt(int dx, int dy) {
-    final p = Position(x: dx, y: dy).toWorld(rotation, position.x, position.y);
-    return world.cell(layer, p.x, p.y);
-  }
-  final armCell = cellAt(arm.dx, arm.dy);
-  if (armCell == null || armCell.structureId == null) return B2EntranceFeatureType.none;
-  final inward = arm.outward.rotate(Rotation.cw180).rotate(rotation);
-  if (armCell.info.getEdgeType(inward) != EdgeType.door) {
-    return B2EntranceFeatureType.none;
-  }
-  switch (armCell.structureTypeName) {
-    case corridorTypeName:
-      return B2EntranceFeatureType.straight;
-    case _corridorCurveTypeName:
-      final (outwardDx, outwardDy) = arm.outward.dxy;
-      for (final (bend, type) in arm.bends) {
-        final (bendDx, bendDy) = bend.dxy;
-        final farCell = cellAt(arm.dx + outwardDx + bendDx, arm.dy + outwardDy + bendDy);
-        if (farCell?.structureId == armCell.structureId) return type;
-      }
-      throw StateError('unexpected $_corridorCurveTypeName at b2 entrance arm (${arm.dx}, ${arm.dy})');
-    default:
-      throw UnimplementedError('unexpected structure ${armCell.structureTypeName} at b2 entrance arm (${arm.dx}, ${arm.dy})');
-  }
-}
-
-B2EntranceFeature _inferB2Feature(World world, PhosphorescenceDiseaseEntranceType entrance) {
-  assert(entrance == PhosphorescenceDiseaseEntranceType.entranceRailway);
-  final position = world.entrances[entrance]!.position;
-  final layer = entrance.layer;
-  final structureId = world.cell(layer, position.x, position.y)!.structureId!;
-  final rotation = _inferB2Rotation(world, layer, position, structureId);
-  return B2EntranceFeature(
-    leftType: _inferB2ArmFeature(world, layer, position, rotation, _b2LeftArm),
-    downType: _inferB2ArmFeature(world, layer, position, rotation, _b2DownArm),
-    rightType: _inferB2ArmFeature(world, layer, position, rotation, _b2RightArm),
-  );
-}
-
 EntranceFeature _inferEntranceFeature(World world, PhosphorescenceDiseaseEntranceType entrance) {
   return switch (entrance) {
     PhosphorescenceDiseaseEntranceType.entranceLeft ||
     PhosphorescenceDiseaseEntranceType.entranceRight => PhosphorescenceDiseaseEntranceFeature.b1(_inferB1Feature(world, entrance)),
-    PhosphorescenceDiseaseEntranceType.entranceRailway => PhosphorescenceDiseaseEntranceFeature.b2(_inferB2Feature(world, entrance)),
     PhosphorescenceDiseaseEntranceType.main ||
-    PhosphorescenceDiseaseEntranceType.minecartB2A ||
-    PhosphorescenceDiseaseEntranceType.minecartB2B ||
-    PhosphorescenceDiseaseEntranceType.minecartB3A ||
-    PhosphorescenceDiseaseEntranceType.minecartB3B ||
-    PhosphorescenceDiseaseEntranceType.minecartTransported ||
+    PhosphorescenceDiseaseEntranceType.stonecutter ||
     PhosphorescenceDiseaseEntranceType.lectureB4 ||
-    PhosphorescenceDiseaseEntranceType.starTransport ||
-    PhosphorescenceDiseaseEntranceType.minecartB4 => throw StateError('invalid entrance type'),
+    PhosphorescenceDiseaseEntranceType.starTransport => throw StateError('invalid entrance type'),
   };
 }
 
@@ -147,16 +51,10 @@ EntranceFeature _inferEntranceFeature(World world, PhosphorescenceDiseaseEntranc
   return switch (entrance) {
     PhosphorescenceDiseaseEntranceType.entranceLeft => entranceLeft,
     PhosphorescenceDiseaseEntranceType.entranceRight => entranceRight,
-    PhosphorescenceDiseaseEntranceType.entranceRailway => null,
+    PhosphorescenceDiseaseEntranceType.stonecutter => null,
     PhosphorescenceDiseaseEntranceType.main ||
-    PhosphorescenceDiseaseEntranceType.minecartB2A ||
-    PhosphorescenceDiseaseEntranceType.minecartB2B ||
-    PhosphorescenceDiseaseEntranceType.minecartB3A ||
-    PhosphorescenceDiseaseEntranceType.minecartB3B ||
-    PhosphorescenceDiseaseEntranceType.minecartTransported ||
     PhosphorescenceDiseaseEntranceType.lectureB4 ||
-    PhosphorescenceDiseaseEntranceType.starTransport ||
-    PhosphorescenceDiseaseEntranceType.minecartB4 => throw StateError('invalid entrance type'),
+    PhosphorescenceDiseaseEntranceType.starTransport => throw StateError('invalid entrance type'),
   };
 }
 
@@ -204,6 +102,15 @@ enum PhosphorescenceDiseaseNightmareWorlds implements BaseWorldsEnums {
   };
 }
 
+const String _minecartTypeName = 'minecart';
+
+Set<Node> _minecartExitNodes(World world) {
+  return world.structures.values
+      .where((placed) => placed.structure.name == _minecartTypeName)
+      .map((placed) => Node(placed.layer, placed.originX, placed.originY))
+      .toSet();
+}
+
 class PhosphorescenceDiseaseWorldsNightmareProvider extends WorldsProvider<PhosphorescenceDiseaseNightmareWorlds> {
   const PhosphorescenceDiseaseWorldsNightmareProvider();
   @override WorldType get type => WorldType.phosphorescenceDisease;
@@ -219,7 +126,6 @@ class PhosphorescenceDiseaseWorldsNightmareProvider extends WorldsProvider<Phosp
   @override List<EntranceType> get validEntrances => const <EntranceType>[
     PhosphorescenceDiseaseEntranceType.entranceLeft,
     PhosphorescenceDiseaseEntranceType.entranceRight,
-    PhosphorescenceDiseaseEntranceType.entranceRailway,
   ];
   @override String worldAssets(PhosphorescenceDiseaseNightmareWorlds world) => 'world_${world._assertIndex}.data';
   @override EntranceFeature inferEntranceFeature(World world, EntranceType entrance) => _inferEntranceFeature(world, entrance as PhosphorescenceDiseaseEntranceType);
@@ -229,13 +135,7 @@ class PhosphorescenceDiseaseWorldsNightmareProvider extends WorldsProvider<Phosp
     return NavigateInfos(
       resources: Set.of(world.resources),
       possibleResources: Set.of(world.possibleResources),
-      exits: <EntranceType>{
-        PhosphorescenceDiseaseEntranceType.minecartB2A,
-        PhosphorescenceDiseaseEntranceType.minecartB2B,
-        PhosphorescenceDiseaseEntranceType.minecartB3A,
-        PhosphorescenceDiseaseEntranceType.minecartB3B,
-        PhosphorescenceDiseaseEntranceType.minecartB4,
-      },
+      exits: _minecartExitNodes(world),
     );
   }
 }
