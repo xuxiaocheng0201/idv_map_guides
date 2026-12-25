@@ -677,11 +677,7 @@ class _WorldEditorPageState extends State<WorldEditorPage> {
       originY: instance.originY,
       rotation: rotation,
     );
-    setState(() {
-      instance.cells = rotated.cells;
-      instance.originX = rotated.originX;
-      instance.originY = rotated.originY;
-    });
+    setState(() => instance.cells = rotated.cells);
     _registry.buildWorld(setState);
   }
 

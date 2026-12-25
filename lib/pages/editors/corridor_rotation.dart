@@ -21,22 +21,16 @@ RotatedCorridor rotateCorridorCells({
   required Rotation rotation,
 }) {
   var current = Map<Position, CellInfo>.of(cells);
-  var x = originX;
-  var y = originY;
   for (var i = 0; i < rotation.times(); i++) {
-    final result = _rotateOnce(current);
-    current = result.cells;
-    x += result.dx;
-    y += result.dy;
+    current = _rotateOnce(current);
   }
-  return RotatedCorridor(cells: current, originX: x, originY: y);
+  return RotatedCorridor(cells: current, originX: originX, originY: originY);
 }
 
-({Map<Position, CellInfo> cells, int dx, int dy}) _rotateOnce(Map<Position, CellInfo> cells) {
+Map<Position, CellInfo> _rotateOnce(Map<Position, CellInfo> cells) {
   final minX = cells.keys.map((position) => position.x).reduce(min);
   final maxX = cells.keys.map((position) => position.x).reduce(max);
   final minY = cells.keys.map((position) => position.y).reduce(min);
-  final maxY = cells.keys.map((position) => position.y).reduce(max);
   final width = maxX - minX + 1;
 
   final rotated = <Position, CellInfo>{};
@@ -45,8 +39,5 @@ RotatedCorridor rotateCorridorCells({
     final y = entry.key.y - minY;
     rotated[Position(x: y, y: width - 1 - x)] = entry.value.rotation(Rotation.cw90);
   }
-
-  final dx = ((minX + maxX + minY - maxY) / 2).round();
-  final dy = ((minX + minY + maxY - maxX) / 2).round();
-  return (cells: rotated, dx: dx, dy: dy);
+  return rotated;
 }
