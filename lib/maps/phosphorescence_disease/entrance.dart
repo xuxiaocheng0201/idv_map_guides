@@ -13,7 +13,8 @@ enum PhosphorescenceDiseaseEntranceType implements EntranceType {
   minecartB3B,
   minecartTransported,
   lectureB4,
-  starTransport;
+  starTransport,
+  minecartB4;
 
   @override
   int get code => switch (this) {
@@ -28,6 +29,7 @@ enum PhosphorescenceDiseaseEntranceType implements EntranceType {
     PhosphorescenceDiseaseEntranceType.minecartTransported => 8,
     PhosphorescenceDiseaseEntranceType.lectureB4 => 9,
     PhosphorescenceDiseaseEntranceType.starTransport => 10,
+    PhosphorescenceDiseaseEntranceType.minecartB4 => 11,
   };
 
   @override
@@ -43,6 +45,7 @@ enum PhosphorescenceDiseaseEntranceType implements EntranceType {
     PhosphorescenceDiseaseEntranceType.minecartTransported => false,
     PhosphorescenceDiseaseEntranceType.lectureB4 => false,
     PhosphorescenceDiseaseEntranceType.starTransport => false,
+    PhosphorescenceDiseaseEntranceType.minecartB4 => false,
   };
 
   @override
@@ -58,5 +61,6 @@ enum PhosphorescenceDiseaseEntranceType implements EntranceType {
     PhosphorescenceDiseaseEntranceType.minecartTransported => PhosphorescenceDiseaseLayer.level1,
     PhosphorescenceDiseaseEntranceType.lectureB4 => PhosphorescenceDiseaseLayer.level4,
     PhosphorescenceDiseaseEntranceType.starTransport => PhosphorescenceDiseaseLayer.level4,
+    PhosphorescenceDiseaseEntranceType.minecartB4 => PhosphorescenceDiseaseLayer.level4,
   };
 }

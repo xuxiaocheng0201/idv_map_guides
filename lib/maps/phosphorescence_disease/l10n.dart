@@ -30,6 +30,7 @@ extension PhosphorescenceDiseaseEntranceTypeL10n on PhosphorescenceDiseaseEntran
       PhosphorescenceDiseaseEntranceType.minecartTransported => '矿车出口',
       PhosphorescenceDiseaseEntranceType.lectureB4 => '地下演讲台',
       PhosphorescenceDiseaseEntranceType.starTransport => '寰星房传送',
+      PhosphorescenceDiseaseEntranceType.minecartB4 => 'B4矿车',
     };
   }
 }

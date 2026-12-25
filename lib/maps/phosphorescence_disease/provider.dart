@@ -136,7 +136,8 @@ EntranceFeature _inferEntranceFeature(World world, PhosphorescenceDiseaseEntranc
     PhosphorescenceDiseaseEntranceType.minecartB3B ||
     PhosphorescenceDiseaseEntranceType.minecartTransported ||
     PhosphorescenceDiseaseEntranceType.lectureB4 ||
-    PhosphorescenceDiseaseEntranceType.starTransport => throw StateError('invalid entrance type'),
+    PhosphorescenceDiseaseEntranceType.starTransport ||
+    PhosphorescenceDiseaseEntranceType.minecartB4 => throw StateError('invalid entrance type'),
   };
 }
 
@@ -154,7 +155,8 @@ EntranceFeature _inferEntranceFeature(World world, PhosphorescenceDiseaseEntranc
     PhosphorescenceDiseaseEntranceType.minecartB3B ||
     PhosphorescenceDiseaseEntranceType.minecartTransported ||
     PhosphorescenceDiseaseEntranceType.lectureB4 ||
-    PhosphorescenceDiseaseEntranceType.starTransport => throw StateError('invalid entrance type'),
+    PhosphorescenceDiseaseEntranceType.starTransport ||
+    PhosphorescenceDiseaseEntranceType.minecartB4 => throw StateError('invalid entrance type'),
   };
 }
 
@@ -232,6 +234,7 @@ class PhosphorescenceDiseaseWorldsNightmareProvider extends WorldsProvider<Phosp
         PhosphorescenceDiseaseEntranceType.minecartB2B,
         PhosphorescenceDiseaseEntranceType.minecartB3A,
         PhosphorescenceDiseaseEntranceType.minecartB3B,
+        PhosphorescenceDiseaseEntranceType.minecartB4,
       },
     );
   }
