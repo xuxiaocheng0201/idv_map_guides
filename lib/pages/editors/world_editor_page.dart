@@ -8,6 +8,7 @@ import 'package:idv_map_guides/core/serde.dart';
 import 'package:idv_map_guides/core/world.dart';
 import 'package:idv_map_guides/core_data/l10n.dart';
 import 'package:idv_map_guides/pages/editors/corridor_cells_editor_dialog.dart';
+import 'package:idv_map_guides/pages/editors/corridor_rotation.dart';
 import 'package:idv_map_guides/pages/editors/editor_store.dart';
 import 'package:idv_map_guides/pages/editors/value_editor.dart';
 import 'package:idv_map_guides/pages/editors/world_editor_registry.dart';
@@ -484,6 +485,7 @@ class _WorldEditorPageState extends State<WorldEditorPage> {
       );
     }
     final instance = _registry.worldFile.instances[index];
+    final hasCorridorCells = instance.cells?.isNotEmpty ?? false;
     return Column(
       children: [
         SingleChildScrollView(
@@ -629,6 +631,32 @@ class _WorldEditorPageState extends State<WorldEditorPage> {
             label: const Text('打开走廊编辑器'),
             onPressed: () => _openCorridorCellsEditor(instance),
           ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: Tooltip(
+                  message: '逆时针旋转走廊单元格 90°',
+                  child: OutlinedButton.icon(
+                    icon: const Icon(Icons.rotate_90_degrees_ccw),
+                    label: const Text('逆时针'),
+                    onPressed: hasCorridorCells ? () => _rotateCorridor(instance, Rotation.cw270) : null,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Tooltip(
+                  message: '顺时针旋转走廊单元格 90°',
+                  child: OutlinedButton.icon(
+                    icon: const Icon(Icons.rotate_90_degrees_cw),
+                    label: const Text('顺时针'),
+                    onPressed: hasCorridorCells ? () => _rotateCorridor(instance, Rotation.cw90) : null,
+                  ),
+                ),
+              ),
+            ],
+          ),
           const SizedBox(height: 16),
         ],
         if (_registry.errorsByInstanceIndex.containsKey(index)) ...[
@@ -638,6 +666,23 @@ class _WorldEditorPageState extends State<WorldEditorPage> {
         ],
       ],
     );
+  }
+
+  void _rotateCorridor(StructureInstance instance, Rotation rotation) {
+    final cells = instance.cells;
+    if (cells == null || cells.isEmpty) return;
+    final rotated = rotateCorridorCells(
+      cells: cells,
+      originX: instance.originX,
+      originY: instance.originY,
+      rotation: rotation,
+    );
+    setState(() {
+      instance.cells = rotated.cells;
+      instance.originX = rotated.originX;
+      instance.originY = rotated.originY;
+    });
+    _registry.buildWorld(setState);
   }
 
   Future<void> _openCorridorCellsEditor(StructureInstance instance) async {
