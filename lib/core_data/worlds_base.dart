@@ -4,7 +4,7 @@ import 'package:idv_map_guides/core/world.dart';
 import 'package:idv_map_guides/core_data/classification.dart';
 import 'package:idv_map_guides/core_navigator/setting.dart';
 
-const String bundledVersion = '20261126';
+const String bundledVersion = '20261224';
 
 abstract interface class BaseWorldsEnums implements Enum {
 }
