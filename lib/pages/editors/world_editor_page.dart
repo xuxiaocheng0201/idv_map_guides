@@ -251,10 +251,27 @@ class _WorldEditorPageState extends State<WorldEditorPage> {
 
   void _removeInstance() {
     final index = _selectedInstanceIndex;
-    if (index == null) return;
+    if (index == null || !_isValidInstanceIndex(index)) return;
+    _deleteInstance(index);
+  }
+
+  bool _isValidInstanceIndex(int index) =>
+      index >= 0 && index < _registry.worldFile.instances.length;
+
+  int? get _validSelectedInstanceIndex {
+    final index = _selectedInstanceIndex;
+    if (index == null || !_isValidInstanceIndex(index)) return null;
+    return index;
+  }
+
+  void _deleteInstance(int index) {
     _registry.removeInstance(index, setState);
     _registry.buildWorld(setState);
-    setState(() => _selectedInstanceIndex = null);
+    setState(() {
+      _selectedInstanceIndex = null;
+      _isPickingPosition = false;
+      _selectedCell = null;
+    });
   }
 
   void _showErrorsDialog() {
@@ -381,7 +398,7 @@ class _WorldEditorPageState extends State<WorldEditorPage> {
                     painter: EditorWorldPainter(
                       world: _registry.world,
                       layer: _currentLayer,
-                      selectedStructure: _selectedInstanceIndex == null ? null : _registry.instanceIndexToStructureId[_selectedInstanceIndex!],
+                      selectedStructure: _registry.instanceIndexToStructureId[_validSelectedInstanceIndex],
                     ),
                   ),
                 );
@@ -406,14 +423,22 @@ class _WorldEditorPageState extends State<WorldEditorPage> {
       return;
     }
     if (_isPickingPosition) {
-      final instance = _registry.worldFile.instances[_selectedInstanceIndex!];
-      setState(() {
-        instance.originX = x;
-        instance.originY = y;
-        _isPickingPosition = false;
-      });
-      _registry.buildWorld(setState);
-      return;
+      final pickingIndex = _validSelectedInstanceIndex;
+      if (pickingIndex == null) {
+        setState(() {
+          _selectedInstanceIndex = null;
+          _isPickingPosition = false;
+        });
+      } else {
+        final instance = _registry.worldFile.instances[pickingIndex];
+        setState(() {
+          instance.originX = x;
+          instance.originY = y;
+          _isPickingPosition = false;
+        });
+        _registry.buildWorld(setState);
+        return;
+      }
     }
     final cell = world.cell(_currentLayer, x, y);
     if (cell == null || cell.structureId == null) {
@@ -478,7 +503,7 @@ class _WorldEditorPageState extends State<WorldEditorPage> {
   }
 
   Widget _buildInstanceProperties(BuildContext context) {
-    final index = _selectedInstanceIndex;
+    final index = _validSelectedInstanceIndex;
     if (index == null) {
       return const Center(
         child: Text('请选择一个结构实例'),
@@ -499,11 +524,7 @@ class _WorldEditorPageState extends State<WorldEditorPage> {
               IconButton(
                 icon: const Icon(Icons.delete),
                 tooltip: '删除此结构实例',
-                onPressed: () {
-                  _registry.removeInstance(index, setState);
-                  _registry.buildWorld(setState);
-                  setState(() => _selectedInstanceIndex = null);
-                },
+                onPressed: () => _deleteInstance(index),
               ),
               IconButton(
                 icon: const Icon(Icons.copy),
@@ -514,6 +535,7 @@ class _WorldEditorPageState extends State<WorldEditorPage> {
                   setState(() {
                     _selectedInstanceIndex = newIndex;
                     _isPickingPosition = true;
+                    _selectedCell = null;
                   });
                 },
               ),
