@@ -101,36 +101,6 @@ extension PhosphorescenceDiseaseEntranceFeatureL10n on PhosphorescenceDiseaseEnt
 
 extension PhosphorescenceDiseaseNightmareWorldsL10n on PhosphorescenceDiseaseNightmareWorlds {
   String label(BuildContext context) {
-    return switch (this) {
-      PhosphorescenceDiseaseNightmareWorlds.map1 => S.of(context).worldPhosphorescenceDiseaseNightmare1,
-      PhosphorescenceDiseaseNightmareWorlds.map2 => S.of(context).worldPhosphorescenceDiseaseNightmare2,
-      PhosphorescenceDiseaseNightmareWorlds.map3 => S.of(context).worldPhosphorescenceDiseaseNightmare3,
-      PhosphorescenceDiseaseNightmareWorlds.map4 => S.of(context).worldPhosphorescenceDiseaseNightmare4,
-      PhosphorescenceDiseaseNightmareWorlds.map5 => S.of(context).worldPhosphorescenceDiseaseNightmare5,
-      PhosphorescenceDiseaseNightmareWorlds.map6 => S.of(context).worldPhosphorescenceDiseaseNightmare6,
-      PhosphorescenceDiseaseNightmareWorlds.map7 => S.of(context).worldPhosphorescenceDiseaseNightmare7,
-      PhosphorescenceDiseaseNightmareWorlds.map8 => S.of(context).worldPhosphorescenceDiseaseNightmare8,
-      PhosphorescenceDiseaseNightmareWorlds.map9 => S.of(context).worldPhosphorescenceDiseaseNightmare9,
-      PhosphorescenceDiseaseNightmareWorlds.map10 => S.of(context).worldPhosphorescenceDiseaseNightmare10,
-      PhosphorescenceDiseaseNightmareWorlds.map11 => S.of(context).worldPhosphorescenceDiseaseNightmare11,
-      PhosphorescenceDiseaseNightmareWorlds.map12 => S.of(context).worldPhosphorescenceDiseaseNightmare12,
-      PhosphorescenceDiseaseNightmareWorlds.map13 => S.of(context).worldPhosphorescenceDiseaseNightmare13,
-      PhosphorescenceDiseaseNightmareWorlds.map14 => S.of(context).worldPhosphorescenceDiseaseNightmare14,
-      PhosphorescenceDiseaseNightmareWorlds.map15 => S.of(context).worldPhosphorescenceDiseaseNightmare15,
-      PhosphorescenceDiseaseNightmareWorlds.map16 => S.of(context).worldPhosphorescenceDiseaseNightmare16,
-      PhosphorescenceDiseaseNightmareWorlds.map17 => S.of(context).worldPhosphorescenceDiseaseNightmare17,
-      PhosphorescenceDiseaseNightmareWorlds.map18 => S.of(context).worldPhosphorescenceDiseaseNightmare18,
-      PhosphorescenceDiseaseNightmareWorlds.map19 => S.of(context).worldPhosphorescenceDiseaseNightmare19,
-      PhosphorescenceDiseaseNightmareWorlds.map21 => S.of(context).worldPhosphorescenceDiseaseNightmare21,
-      PhosphorescenceDiseaseNightmareWorlds.map22 => S.of(context).worldPhosphorescenceDiseaseNightmare22,
-      PhosphorescenceDiseaseNightmareWorlds.map23 => S.of(context).worldPhosphorescenceDiseaseNightmare23,
-      PhosphorescenceDiseaseNightmareWorlds.map24 => S.of(context).worldPhosphorescenceDiseaseNightmare24,
-      PhosphorescenceDiseaseNightmareWorlds.map25 => S.of(context).worldPhosphorescenceDiseaseNightmare25,
-      PhosphorescenceDiseaseNightmareWorlds.map26 => S.of(context).worldPhosphorescenceDiseaseNightmare26,
-      PhosphorescenceDiseaseNightmareWorlds.map27 => S.of(context).worldPhosphorescenceDiseaseNightmare27,
-      PhosphorescenceDiseaseNightmareWorlds.map28 => S.of(context).worldPhosphorescenceDiseaseNightmare28,
-      PhosphorescenceDiseaseNightmareWorlds.map29 => S.of(context).worldPhosphorescenceDiseaseNightmare29,
-      PhosphorescenceDiseaseNightmareWorlds.map30 => S.of(context).worldPhosphorescenceDiseaseNightmare30,
-    };
+    return S.of(context).worldPhosphorescenceDiseaseNightmare(worldIndex);
   }
 }

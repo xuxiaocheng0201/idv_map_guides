@@ -77,8 +77,8 @@ enum PhosphorescenceDiseaseNightmareWorlds implements BaseWorldsEnums {
   map15,
   map16,
   map17,
-  map18,
   map19,
+  map20,
   map21,
   map22,
   map23,
@@ -108,8 +108,8 @@ enum PhosphorescenceDiseaseNightmareWorlds implements BaseWorldsEnums {
     PhosphorescenceDiseaseNightmareWorlds.map15 => 15,
     PhosphorescenceDiseaseNightmareWorlds.map16 => 16,
     PhosphorescenceDiseaseNightmareWorlds.map17 => 17,
-    PhosphorescenceDiseaseNightmareWorlds.map18 => 18,
     PhosphorescenceDiseaseNightmareWorlds.map19 => 19,
+    PhosphorescenceDiseaseNightmareWorlds.map20 => 20,
     PhosphorescenceDiseaseNightmareWorlds.map21 => 21,
     PhosphorescenceDiseaseNightmareWorlds.map22 => 22,
     PhosphorescenceDiseaseNightmareWorlds.map23 => 23,
@@ -121,6 +121,8 @@ enum PhosphorescenceDiseaseNightmareWorlds implements BaseWorldsEnums {
     PhosphorescenceDiseaseNightmareWorlds.map29 => 29,
     PhosphorescenceDiseaseNightmareWorlds.map30 => 30,
   };
+
+  int get worldIndex => _assertIndex;
 }
 
 const String _minecartTypeName = 'minecart';
