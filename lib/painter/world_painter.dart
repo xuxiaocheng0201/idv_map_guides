@@ -6,6 +6,7 @@ import 'package:idv_map_guides/core/data.dart';
 import 'package:idv_map_guides/core/world.dart';
 import 'package:idv_map_guides/painter/painter_common.dart';
 import 'package:idv_map_guides/painter/path_drawer.dart';
+import 'package:idv_map_guides/painter/structure_label_painter.dart';
 
 class WorldPainter extends CustomPainter {
   final World world;
@@ -13,6 +14,7 @@ class WorldPainter extends CustomPainter {
   Set<Node> resources = const <Node>{};
   List<Node> path = [];
   List<Node> path2 = [];
+  StructureLabelResolver? labelOf;
 
   final int minX;
   final int maxX;
@@ -80,6 +82,7 @@ class WorldPainter extends CustomPainter {
       shouldDrawResource: (x, y) => resources.contains(Node(layer, x, y)),
     );
     paintLayerEntrances(canvas, world, layer, cellSize, cellRect, minX, maxX, minY, maxY, false);
+    paintLayerStructureLabels(canvas, world, layer, cellSize, cellRect, labelOf: labelOf);
 
     paintPath(canvas, cellSize, path2, layer, _cellCenter, path2Color);
     paintPath(canvas, cellSize, path, layer, _cellCenter, pathColor);
@@ -96,6 +99,7 @@ class WorldPainter extends CustomPainter {
         oldDelegate.minY != minY ||
         oldDelegate.maxY != maxY ||
         !setEquals(oldDelegate.resources, resources) ||
-        !listEquals(oldDelegate.path, path);
+        !listEquals(oldDelegate.path, path) ||
+        oldDelegate.labelOf != labelOf;
   }
 }

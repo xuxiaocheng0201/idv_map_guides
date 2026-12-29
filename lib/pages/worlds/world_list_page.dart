@@ -52,6 +52,7 @@ class _WorldListPageState extends State<WorldListPage> {
   NavigateSettings get _currentSettings => _navigateSettings[_currentWorld]!;
 
   bool _isFullscreen = false;
+  bool _showStructureLabels = true;
 
   final FocusNode _focusNode = FocusNode(debugLabel: 'WorldListPage');
   DateTime? _viewMetricStartTime;
@@ -150,6 +151,13 @@ class _WorldListPageState extends State<WorldListPage> {
               isSelected: _isFullscreen,
               tooltip: _isFullscreen ? S.of(context).worldsFullscreenExit : S.of(context).worldsFullscreen,
             ),
+            IconButton(
+              onPressed: () => setState(() => _showStructureLabels = !_showStructureLabels),
+              icon: const Icon(Icons.label_off_outlined),
+              selectedIcon: const Icon(Icons.label),
+              isSelected: _showStructureLabels,
+              tooltip: _showStructureLabels ? S.of(context).worldsStructureLabelsHide : S.of(context).worldsStructureLabelsShow,
+            ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 4),
               child: SegmentedButton(
@@ -234,6 +242,7 @@ class _WorldListPageState extends State<WorldListPage> {
                     resources: resources ?? <Node>{},
                     path: hidePath1 ? null : path1,
                     path2: hidePath2 ? null : path2,
+                    showLabels: _showStructureLabels,
                     onCellTap: _navigateMode ? (tapLayer, x, y) => _handleNavigateCellTap(world, tapLayer, x, y) : null,
                   );
                 }

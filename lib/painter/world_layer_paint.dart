@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:idv_map_guides/core/data.dart';
 import 'package:idv_map_guides/core/world.dart';
+import 'package:idv_map_guides/core_data/structure_labels.dart';
 import 'package:idv_map_guides/painter/painter_common.dart';
 import 'package:idv_map_guides/painter/world_painter.dart';
 import 'package:material_ui/material_ui.dart';
@@ -14,6 +15,7 @@ class WorldLayerPaint extends StatelessWidget {
   final List<Node>? path;
   final List<Node>? path2;
   final void Function(GroundLayer layer, int x, int y)? onCellTap;
+  final bool showLabels;
 
   const WorldLayerPaint({
     super.key,
@@ -24,6 +26,7 @@ class WorldLayerPaint extends StatelessWidget {
     this.path,
     this.path2,
     this.onCellTap,
+    this.showLabels = true,
   });
 
   @override
@@ -37,6 +40,9 @@ class WorldLayerPaint extends StatelessWidget {
             painter.path = path ?? <Node>[];
             painter.path2 = path2 ?? <Node>[];
             painter.resources = resources ?? <Node>{};
+            if (showLabels) {
+              painter.labelOf = (typeName) => structureLabel(context, typeName);
+            }
             final cellSize = min(constraints.maxWidth / painter.width, constraints.maxHeight / painter.height);
             final paintSize = Size(painter.width * cellSize, painter.height * cellSize);
             return GestureDetector(
