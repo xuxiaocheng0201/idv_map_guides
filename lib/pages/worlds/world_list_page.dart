@@ -243,6 +243,7 @@ class _WorldListPageState extends State<WorldListPage> {
                     path: hidePath1 ? null : path1,
                     path2: hidePath2 ? null : path2,
                     showLabels: _showStructureLabels,
+                    structureLabels: manager.provider.structureLabels,
                     onCellTap: _navigateMode ? (tapLayer, x, y) => _handleNavigateCellTap(world, tapLayer, x, y) : null,
                   );
                 }

@@ -2,6 +2,7 @@ import 'package:idv_map_guides/core/data.dart';
 import 'package:idv_map_guides/core/serde.dart';
 import 'package:idv_map_guides/core/world.dart';
 import 'package:idv_map_guides/core_data/classification.dart';
+import 'package:idv_map_guides/core_data/structure_labels.dart';
 import 'package:idv_map_guides/core_data/worlds_base.dart';
 import 'package:idv_map_guides/core_navigator/navigator.dart';
 import 'package:idv_map_guides/core_navigator/setting.dart';
@@ -9,6 +10,20 @@ import 'package:idv_map_guides/maps/phosphorescence_disease/entrance.dart';
 import 'package:idv_map_guides/maps/phosphorescence_disease/feature.dart';
 import 'package:idv_map_guides/maps/phosphorescence_disease/layer.dart';
 import 'package:idv_map_guides/maps/phosphorescence_disease/serde.dart';
+
+final Map<String, StructureLabelGetter> phosphorescenceDiseaseStructureLabels = <String, StructureLabelGetter>{
+  'room_alter': (s) => s.structurePhosphorescenceDiseaseRoomAlter,
+  'star_room': (s) => s.structurePhosphorescenceDiseaseStarRoom,
+  'crystal_room': (s) => s.structurePhosphorescenceDiseaseCrystalRoom,
+  'puppet_room': (s) => s.structurePhosphorescenceDiseasePuppetRoom,
+  'repair_room': (s) => s.structurePhosphorescenceDiseaseRepairRoom,
+  'punch_press_room': (s) => s.structurePhosphorescenceDiseasePunchPressRoom,
+  'smelt_room': (s) => s.structurePhosphorescenceDiseaseSmeltRoom,
+  'room_old_smelt': (s) => s.structurePhosphorescenceDiseaseRoomOldSmelt,
+  'boiler': (s) => s.structurePhosphorescenceDiseaseBoiler,
+  'racing_room': (s) => s.structurePhosphorescenceDiseaseRacingRoom,
+  'church': (s) => s.structurePhosphorescenceDiseaseChurch,
+};
 
 B1EntranceFeature _inferB1Feature(World world, PhosphorescenceDiseaseEntranceType entrance) {
   assert (switch (entrance) {
@@ -148,6 +163,7 @@ class PhosphorescenceDiseaseWorldsNightmareProvider extends WorldsProvider<Phosp
   const PhosphorescenceDiseaseWorldsNightmareProvider();
   @override WorldType get type => WorldType.phosphorescenceDisease;
   @override WorldDifficulty get difficulty => WorldDifficulty.nightmare;
+  @override Map<String, StructureLabelGetter> get structureLabels => phosphorescenceDiseaseStructureLabels;
   @override WorldCodec get codec => phosphorescenceDiseaseCodec;
   @override List<PhosphorescenceDiseaseNightmareWorlds> get allWorlds => PhosphorescenceDiseaseNightmareWorlds.values;
   @override List<GroundLayer> get allLayers => const <GroundLayer>[
