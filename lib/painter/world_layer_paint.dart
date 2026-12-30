@@ -4,6 +4,7 @@ import 'package:idv_map_guides/core/data.dart';
 import 'package:idv_map_guides/core/world.dart';
 import 'package:idv_map_guides/core_data/structure_labels_ui.dart';
 import 'package:idv_map_guides/painter/painter_common.dart';
+import 'package:idv_map_guides/painter/path_drawer.dart';
 import 'package:idv_map_guides/painter/world_painter.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -18,6 +19,15 @@ class WorldLayerPaint extends StatelessWidget {
   final bool showLabels;
   final Map<String, StructureLabelGetter> structureLabels;
 
+  /// 路线样式；为 null 时使用 [WorldPainter] 的默认样式
+  final PathStyle? pathStyle;
+
+  /// 路线揭示进度（0–1）；1 表示完整显示
+  final double pathReveal;
+
+  /// 流光相位；为 null 时不绘制流光
+  final double? pathFlowPhase;
+
   const WorldLayerPaint({
     super.key,
     required this.world,
@@ -29,6 +39,9 @@ class WorldLayerPaint extends StatelessWidget {
     this.onCellTap,
     this.showLabels = true,
     this.structureLabels = const <String, StructureLabelGetter>{},
+    this.pathStyle,
+    this.pathReveal = 1.0,
+    this.pathFlowPhase,
   });
 
   @override
@@ -42,6 +55,10 @@ class WorldLayerPaint extends StatelessWidget {
             painter.path = path ?? <Node>[];
             painter.path2 = path2 ?? <Node>[];
             painter.resources = resources ?? <Node>{};
+            final style = pathStyle;
+            if (style != null) painter.pathStyle = style;
+            painter.pathReveal = pathReveal;
+            painter.pathFlowPhase = pathFlowPhase;
             final labels = structureLabels;
             if (showLabels && labels.isNotEmpty) {
               painter.labelOf = (typeName) => structureLabel(context, labels, typeName);

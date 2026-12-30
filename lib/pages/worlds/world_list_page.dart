@@ -7,6 +7,7 @@ import 'package:idv_map_guides/core_data/worlds_base.dart';
 import 'package:idv_map_guides/core_navigator/setting.dart';
 import 'package:idv_map_guides/generated/l10n.dart';
 import 'package:idv_map_guides/pages/worlds/world_navigate_panel.dart';
+import 'package:idv_map_guides/painter/path_drawer.dart';
 import 'package:idv_map_guides/painter/world_layer_paint.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
@@ -32,7 +33,7 @@ class WorldListPage extends StatefulWidget {
   State<WorldListPage> createState() => _WorldListPageState();
 }
 
-class _WorldListPageState extends State<WorldListPage> {
+class _WorldListPageState extends State<WorldListPage> with TickerProviderStateMixin {
   WorldsManager<BaseWorldsEnums> get manager => widget.arguments.manager;
   List<BaseWorldsEnums> get worlds => widget.arguments.worlds;
   List<GroundLayer> get layers => manager.provider.allLayers;
@@ -53,6 +54,19 @@ class _WorldListPageState extends State<WorldListPage> {
 
   bool _isFullscreen = false;
   bool _showStructureLabels = true;
+
+  late final AnimationController _flowController;
+  bool _guideActive = true;
+  double? get _pathFlowPhase => _guideActive ? _flowController.value : null;
+
+  void _toggleGuide() {
+    setState(() => _guideActive = !_guideActive);
+    if (_guideActive) {
+      _flowController.repeat();
+    } else {
+      _flowController.stop();
+    }
+  }
 
   final FocusNode _focusNode = FocusNode(debugLabel: 'WorldListPage');
   DateTime? _viewMetricStartTime;
@@ -105,6 +119,7 @@ class _WorldListPageState extends State<WorldListPage> {
   @override
   void initState() {
     super.initState();
+    _flowController = AnimationController(vsync: this, duration: const Duration(milliseconds: 1700))..repeat();
     for (final world in worlds) {
       _navigateSettings[world] = _defaultNavigateSettings;
     }
@@ -116,6 +131,7 @@ class _WorldListPageState extends State<WorldListPage> {
   @override
   void dispose() {
     _endView();
+    _flowController.dispose();
     _focusNode.dispose();
     super.dispose();
   }
@@ -244,73 +260,92 @@ class _WorldListPageState extends State<WorldListPage> {
                     path2: hidePath2 ? null : path2,
                     showLabels: _showStructureLabels,
                     structureLabels: manager.provider.structureLabels,
+                    pathFlowPhase: _pathFlowPhase,
                     onCellTap: _navigateMode ? (tapLayer, x, y) => _handleNavigateCellTap(world, tapLayer, x, y) : null,
                   );
                 }
                 return Row(
                   children: [
                     Expanded(
-                      child: _isFullscreen ?
-                        Column(
+                      child: AnimatedBuilder(
+                        animation: _flowController,
+                        builder: (context, _) => Stack(
                           children: [
-                            SegmentedButton(
-                              selected: {_currentLayerIndex},
-                              segments: [
-                                for (final (index, layer) in layers.indexed)
-                                  ButtonSegment(
-                                    value: index,
-                                    label: Text(layerLabel(context, layer)),
-                                  )
-                              ],
-                              showSelectedIcon: false,
-                              emptySelectionAllowed: false,
-                              multiSelectionEnabled: false,
-                              onSelectionChanged: (i) => setState(() {
-                                _currentLayerIndex = i.first;
-                              }),
-                            ),
-                            const SizedBox(height: 4),
-                            Expanded(
-                              child: Padding(
-                                padding: const EdgeInsets.all(8.0),
-                                child: InteractiveViewer(
-                                  child: buildLayerPaint(layer, false),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ) :
-                        OrientationBuilder(
-                          builder: (context, orientation) {
-                            return Flex(
-                              direction: switch (orientation) {
-                                Orientation.portrait => Axis.vertical,
-                                Orientation.landscape => Axis.horizontal,
-                              },
-                              children: [
-                                for (final layer in layers)
+                            Positioned.fill(
+                              child: _isFullscreen ?
+                              Column(
+                                children: [
+                                  SegmentedButton(
+                                    selected: {_currentLayerIndex},
+                                    segments: [
+                                      for (final (index, layer) in layers.indexed)
+                                        ButtonSegment(
+                                          value: index,
+                                          label: Text(layerLabel(context, layer)),
+                                        )
+                                    ],
+                                    showSelectedIcon: false,
+                                    emptySelectionAllowed: false,
+                                    multiSelectionEnabled: false,
+                                    onSelectionChanged: (i) => setState(() {
+                                      _currentLayerIndex = i.first;
+                                    }),
+                                  ),
+                                  const SizedBox(height: 4),
                                   Expanded(
                                     child: Padding(
                                       padding: const EdgeInsets.all(8.0),
-                                      child: Column(
-                                        children: [
-                                          Text(
-                                            layerLabel(context, layer),
-                                            style: Theme.of(context).textTheme.titleMedium,
-                                            textAlign: TextAlign.center,
-                                          ),
-                                          const SizedBox(height: 4),
-                                          Expanded(
-                                            child: buildLayerPaint(layer, true),
-                                          ),
-                                        ],
+                                      child: InteractiveViewer(
+                                        child: buildLayerPaint(layer, false),
                                       ),
                                     ),
                                   ),
-                              ],
-                            );
-                          },
+                                ],
+                              ) :
+                              OrientationBuilder(
+                                builder: (context, orientation) {
+                                  return Flex(
+                                    direction: switch (orientation) {
+                                      Orientation.portrait => Axis.vertical,
+                                      Orientation.landscape => Axis.horizontal,
+                                    },
+                                    children: [
+                                      for (final layer in layers)
+                                        Expanded(
+                                          child: Padding(
+                                            padding: const EdgeInsets.all(8.0),
+                                            child: Column(
+                                              children: [
+                                                Text(
+                                                  layerLabel(context, layer),
+                                                  style: Theme.of(context).textTheme.titleMedium,
+                                                  textAlign: TextAlign.center,
+                                                ),
+                                                const SizedBox(height: 4),
+                                                Expanded(
+                                                  child: buildLayerPaint(layer, true),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        ),
+                                    ],
+                                  );
+                                },
+                              ),
+                            ),
+                            Positioned(
+                              right: 12,
+                              bottom: 12,
+                              child: _GuideControls(
+                                active: _guideActive,
+                                hasPath: path1 != null && path1.isNotEmpty,
+                                onToggle: _toggleGuide,
+                              ),
+                            ),
+                          ],
                         ),
+                      ),
                     ),
                     if (_navigateMode && _showNavigateProperties)
                       SizedBox(
@@ -416,5 +451,35 @@ class _WorldListPageState extends State<WorldListPage> {
         setState(() => _navigateSettings[_currentWorld] = settings.copyWith(overrideResources: selected));
         break;
     }
+  }
+}
+
+class _GuideControls extends StatelessWidget {
+  const _GuideControls({
+    required this.active,
+    required this.hasPath,
+    required this.onToggle,
+  });
+
+  final bool active;
+  final bool hasPath;
+  final VoidCallback onToggle;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    return Material(
+      color: const Color(0xD90C151E),
+      elevation: 3,
+      borderRadius: BorderRadius.circular(24),
+      clipBehavior: Clip.antiAlias,
+      child: IconButton(
+        onPressed: hasPath ? onToggle : null,
+        iconSize: 20,
+        tooltip: active ? s.worldsNavigateGuideStop : s.worldsNavigateGuidePlay,
+        color: active ? pathColor : const Color(0xFF8FA3B5),
+        icon: Icon(active ? Icons.pause_rounded : Icons.play_arrow_rounded),
+      ),
+    );
   }
 }

@@ -293,6 +293,8 @@ void paintLayerCellDecorations(
   int maxY, {
   bool Function(int x, int y)? shouldDrawResource,
   void Function(int x, int y, Rect rect)? onCell,
+  bool drawResources = true,
+  bool drawStairs = true,
 }) {
   for (int x = minX; x <= maxX; x++) {
     for (int y = minY; y <= maxY; y++) {
@@ -301,8 +303,8 @@ void paintLayerCellDecorations(
       final rect = cellRect(x, y);
       final resourceType = cell.info.resourceType;
       final drawRes = shouldDrawResource?.call(x, y) ?? (resourceType != ResourceType.none);
-      if (drawRes) drawResource(canvas, rect, cellSize, possible: resourceType == ResourceType.possible);
-      if (cell.info.isStair != null) {
+      if (drawResources && drawRes) drawResource(canvas, rect, cellSize, possible: resourceType == ResourceType.possible);
+      if (drawStairs && cell.info.isStair != null) {
         drawStair(canvas, rect, cell.info.isStair!, cellSize);
       }
       onCell?.call(x, y, rect);

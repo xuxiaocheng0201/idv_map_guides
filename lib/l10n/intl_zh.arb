@@ -205,6 +205,8 @@
   "worldsStructureLabelsHide": "隐藏结构名",
   "worldsNavigateMode": "导航模式",
   "worldsNavigateSetting": "导航设置",
+  "worldsNavigateGuidePlay": "播放路线引导",
+  "worldsNavigateGuideStop": "停止引导",
   "worldsNavigateEditing": "编辑中",
   "worldsNavigateReset": "重置",
   "worldsNavigatePathView": "查看路线",

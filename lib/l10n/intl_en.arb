@@ -203,6 +203,8 @@
   "worldsStructureLabelsHide": "Hide structure labels",
   "worldsNavigateMode": "Navigate Mode",
   "worldsNavigateSetting": "Navigate Setting",
+  "worldsNavigateGuidePlay": "Play route guide",
+  "worldsNavigateGuideStop": "Stop guide",
   "worldsNavigateEditing": "Editing",
   "worldsNavigateReset": "Reset",
   "worldsNavigatePathView": "View path",

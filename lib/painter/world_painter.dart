@@ -14,6 +14,9 @@ class WorldPainter extends CustomPainter {
   Set<Node> resources = const <Node>{};
   List<Node> path = [];
   List<Node> path2 = [];
+  PathStyle pathStyle = PathStyle.translucent;
+  double pathReveal = 1.0;
+  double? pathFlowPhase;
   StructureLabelResolver? labelOf;
 
   final int minX;
@@ -80,12 +83,25 @@ class WorldPainter extends CustomPainter {
     paintLayerCellDecorations(
       canvas, world, layer, cellSize, cellRect, minX, maxX, minY, maxY,
       shouldDrawResource: (x, y) => resources.contains(Node(layer, x, y)),
+      drawResources: false,
     );
     paintLayerEntrances(canvas, world, layer, cellSize, cellRect, minX, maxX, minY, maxY, false);
     paintLayerStructureLabels(canvas, world, layer, cellSize, cellRect, labelOf: labelOf);
 
-    paintPath(canvas, cellSize, path2, layer, _cellCenter, path2Color);
-    paintPath(canvas, cellSize, path, layer, _cellCenter, pathColor);
+    paintRoutes(canvas, cellSize, [
+      RouteLine(path: path2, color: path2Color, laneOrder: 2),
+      RouteLine(path: path, color: pathColor, laneOrder: 1),
+    ], layer, _cellCenter,
+        style: pathStyle,
+        reveal: pathReveal,
+        flowPhase: pathFlowPhase);
+
+    // 资源点最后绘制，避免被路线与 casing 遮挡
+    paintLayerCellDecorations(
+      canvas, world, layer, cellSize, cellRect, minX, maxX, minY, maxY,
+      shouldDrawResource: (x, y) => resources.contains(Node(layer, x, y)),
+      drawStairs: false,
+    );
   }
 
   Offset _cellCenter(int x, int y, double cellSize) => Offset((x - minX + 0.5) * cellSize, (maxY - y + 0.5) * cellSize);
@@ -100,6 +116,10 @@ class WorldPainter extends CustomPainter {
         oldDelegate.maxY != maxY ||
         !setEquals(oldDelegate.resources, resources) ||
         !listEquals(oldDelegate.path, path) ||
+        !listEquals(oldDelegate.path2, path2) ||
+        oldDelegate.pathStyle != pathStyle ||
+        oldDelegate.pathReveal != pathReveal ||
+        oldDelegate.pathFlowPhase != pathFlowPhase ||
         oldDelegate.labelOf != labelOf;
   }
 }
