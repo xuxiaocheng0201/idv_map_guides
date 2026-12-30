@@ -2,7 +2,6 @@ import 'package:idv_map_guides/core/data.dart';
 import 'package:idv_map_guides/core/serde.dart';
 import 'package:idv_map_guides/core/world.dart';
 import 'package:idv_map_guides/core_data/classification.dart';
-import 'package:idv_map_guides/core_data/structure_labels.dart';
 import 'package:idv_map_guides/core_data/worlds_base.dart';
 import 'package:idv_map_guides/core_navigator/navigator.dart';
 import 'package:idv_map_guides/core_navigator/setting.dart';
@@ -10,25 +9,6 @@ import 'package:idv_map_guides/maps/the_bringer_of_doom/entrance.dart';
 import 'package:idv_map_guides/maps/the_bringer_of_doom/feature.dart';
 import 'package:idv_map_guides/maps/the_bringer_of_doom/layer.dart';
 import 'package:idv_map_guides/maps/the_bringer_of_doom/serde.dart';
-
-final Map<String, StructureLabelGetter> theBringerOfDoomStructureLabels = <String, StructureLabelGetter>{
-  'restaurant': (s) => s.structureTheBringerOfDoomRestaurant,
-  'theater': (s) => s.structureTheBringerOfDoomTheater,
-  'partition_room': (s) => s.structureTheBringerOfDoomPartitionRoom,
-  'book_gallery': (s) => s.structureTheBringerOfDoomBookGallery,
-  'library': (s) => s.structureTheBringerOfDoomLibrary,
-  'muse_room': (s) => s.structureTheBringerOfDoomMuseRoom,
-  'barrel_room': (s) => s.structureTheBringerOfDoomBarrelRoom,
-  'altar': (s) => s.structureTheBringerOfDoomAltar,
-  'white_ladder_room': (s) => s.structureTheBringerOfDoomWhiteLadderRoom,
-  'main_bedroom': (s) => s.structureTheBringerOfDoomMainBedroom,
-  'five_bed_room': (s) => s.structureTheBringerOfDoomFiveBedRoom,
-  'meeting_room': (s) => s.structureTheBringerOfDoomMeetingRoom,
-  'floating_table': (s) => s.structureTheBringerOfDoomFloatingTable,
-  'pots_room': (s) => s.structureTheBringerOfDoomPotsRoom,
-  'prison': (s) => s.structureTheBringerOfDoomPrison,
-  'break_stair_room': (s) => s.structureTheBringerOfDoomBreakStairRoom,
-};
 
 MainEntranceFeature _inferMainFeature(World world, TheBringerOfDoomEntranceType entrance) {
   assert (switch (entrance) {
@@ -172,7 +152,6 @@ class TheBringerOfDoomNoviceWorldsProvider extends WorldsProvider<TheBringerOfDo
   const TheBringerOfDoomNoviceWorldsProvider();
   @override WorldType get type => WorldType.theBringerOfDoom;
   @override WorldDifficulty get difficulty => WorldDifficulty.novice;
-  @override Map<String, StructureLabelGetter> get structureLabels => theBringerOfDoomStructureLabels;
   @override WorldCodec get codec => theBringerOfDoomCodec;
   @override List<TheBringerOfDoomNoviceWorlds> get allWorlds => TheBringerOfDoomNoviceWorlds.values;
   @override List<GroundLayer> get allLayers => const <GroundLayer>[TheBringerOfDoomLayer.ground];
@@ -228,7 +207,6 @@ class TheBringerOfDoomEasyWorldsProvider extends WorldsProvider<TheBringerOfDoom
   const TheBringerOfDoomEasyWorldsProvider();
   @override WorldType get type => WorldType.theBringerOfDoom;
   @override WorldDifficulty get difficulty => WorldDifficulty.easy;
-  @override Map<String, StructureLabelGetter> get structureLabels => theBringerOfDoomStructureLabels;
   @override WorldCodec get codec => theBringerOfDoomCodec;
   @override List<TheBringerOfDoomEasyWorlds> get allWorlds => TheBringerOfDoomEasyWorlds.values;
   @override List<GroundLayer> get allLayers => const <GroundLayer>[TheBringerOfDoomLayer.ground];
@@ -284,7 +262,6 @@ class TheBringerOfDoomNormalWorldsProvider extends WorldsProvider<TheBringerOfDo
   const TheBringerOfDoomNormalWorldsProvider();
   @override WorldType get type => WorldType.theBringerOfDoom;
   @override WorldDifficulty get difficulty => WorldDifficulty.normal;
-  @override Map<String, StructureLabelGetter> get structureLabels => theBringerOfDoomStructureLabels;
   @override WorldCodec get codec => theBringerOfDoomCodec;
   @override List<TheBringerOfDoomNormalWorlds> get allWorlds => TheBringerOfDoomNormalWorlds.values;
   @override List<GroundLayer> get allLayers => const <GroundLayer>[TheBringerOfDoomLayer.ground, TheBringerOfDoomLayer.second];
@@ -362,7 +339,6 @@ class TheBringerOfDoomHardWorldsProvider extends WorldsProvider<TheBringerOfDoom
   const TheBringerOfDoomHardWorldsProvider();
   @override WorldType get type => WorldType.theBringerOfDoom;
   @override WorldDifficulty get difficulty => WorldDifficulty.hard;
-  @override Map<String, StructureLabelGetter> get structureLabels => theBringerOfDoomStructureLabels;
   @override WorldCodec get codec => theBringerOfDoomCodec;
   @override List<TheBringerOfDoomHardWorlds> get allWorlds => TheBringerOfDoomHardWorlds.values;
   @override List<GroundLayer> get allLayers => const <GroundLayer>[TheBringerOfDoomLayer.ground, TheBringerOfDoomLayer.second];
@@ -434,7 +410,6 @@ class TheBringerOfDoomNightmareWorldsProvider extends WorldsProvider<TheBringerO
   const TheBringerOfDoomNightmareWorldsProvider();
   @override WorldType get type => WorldType.theBringerOfDoom;
   @override WorldDifficulty get difficulty => WorldDifficulty.nightmare;
-  @override Map<String, StructureLabelGetter> get structureLabels => theBringerOfDoomStructureLabels;
   @override WorldCodec get codec => theBringerOfDoomCodec;
   @override List<TheBringerOfDoomNightmareWorlds> get allWorlds => TheBringerOfDoomNightmareWorlds.values;
   @override List<GroundLayer> get allLayers => const <GroundLayer>[TheBringerOfDoomLayer.ground, TheBringerOfDoomLayer.second, TheBringerOfDoomLayer.basement];

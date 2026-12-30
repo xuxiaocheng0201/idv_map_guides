@@ -1,9 +1,24 @@
 import 'package:flutter/widgets.dart';
+import 'package:idv_map_guides/core_data/structure_labels_ui.dart';
 import 'package:idv_map_guides/generated/l10n.dart';
 import 'package:idv_map_guides/maps/phosphorescence_disease/entrance.dart';
 import 'package:idv_map_guides/maps/phosphorescence_disease/feature.dart';
 import 'package:idv_map_guides/maps/phosphorescence_disease/layer.dart';
 import 'package:idv_map_guides/maps/phosphorescence_disease/provider.dart';
+
+final Map<String, StructureLabelGetter> phosphorescenceDiseaseStructureLabels = <String, StructureLabelGetter>{
+  'room_alter': (s) => s.structurePhosphorescenceDiseaseRoomAlter,
+  'star_room': (s) => s.structurePhosphorescenceDiseaseStarRoom,
+  'crystal_room': (s) => s.structurePhosphorescenceDiseaseCrystalRoom,
+  'puppet_room': (s) => s.structurePhosphorescenceDiseasePuppetRoom,
+  'repair_room': (s) => s.structurePhosphorescenceDiseaseRepairRoom,
+  'punch_press_room': (s) => s.structurePhosphorescenceDiseasePunchPressRoom,
+  'smelt_room': (s) => s.structurePhosphorescenceDiseaseSmeltRoom,
+  'room_old_smelt': (s) => s.structurePhosphorescenceDiseaseRoomOldSmelt,
+  'boiler': (s) => s.structurePhosphorescenceDiseaseBoiler,
+  'racing_room': (s) => s.structurePhosphorescenceDiseaseRacingRoom,
+  'church': (s) => s.structurePhosphorescenceDiseaseChurch,
+};
 
 extension PhosphorescenceDiseaseLayerL10n on PhosphorescenceDiseaseLayer {
   String label(BuildContext context) {

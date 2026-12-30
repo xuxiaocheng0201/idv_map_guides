@@ -2,7 +2,7 @@ import 'dart:math';
 
 import 'package:idv_map_guides/core/data.dart';
 import 'package:idv_map_guides/core/world.dart';
-import 'package:idv_map_guides/core_data/structure_labels.dart';
+import 'package:idv_map_guides/core_data/structure_labels_ui.dart';
 import 'package:idv_map_guides/painter/painter_common.dart';
 import 'package:idv_map_guides/painter/world_painter.dart';
 import 'package:material_ui/material_ui.dart';

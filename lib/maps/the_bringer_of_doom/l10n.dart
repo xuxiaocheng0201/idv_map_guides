@@ -1,9 +1,29 @@
 import 'package:flutter/widgets.dart';
+import 'package:idv_map_guides/core_data/structure_labels_ui.dart';
 import 'package:idv_map_guides/generated/l10n.dart';
 import 'package:idv_map_guides/maps/the_bringer_of_doom/entrance.dart';
 import 'package:idv_map_guides/maps/the_bringer_of_doom/feature.dart';
 import 'package:idv_map_guides/maps/the_bringer_of_doom/layer.dart';
 import 'package:idv_map_guides/maps/the_bringer_of_doom/provider.dart';
+
+final Map<String, StructureLabelGetter> theBringerOfDoomStructureLabels = <String, StructureLabelGetter>{
+  'restaurant': (s) => s.structureTheBringerOfDoomRestaurant,
+  'theater': (s) => s.structureTheBringerOfDoomTheater,
+  'partition_room': (s) => s.structureTheBringerOfDoomPartitionRoom,
+  'book_gallery': (s) => s.structureTheBringerOfDoomBookGallery,
+  'library': (s) => s.structureTheBringerOfDoomLibrary,
+  'muse_room': (s) => s.structureTheBringerOfDoomMuseRoom,
+  'barrel_room': (s) => s.structureTheBringerOfDoomBarrelRoom,
+  'altar': (s) => s.structureTheBringerOfDoomAltar,
+  'white_ladder_room': (s) => s.structureTheBringerOfDoomWhiteLadderRoom,
+  'main_bedroom': (s) => s.structureTheBringerOfDoomMainBedroom,
+  'five_bed_room': (s) => s.structureTheBringerOfDoomFiveBedRoom,
+  'meeting_room': (s) => s.structureTheBringerOfDoomMeetingRoom,
+  'floating_table': (s) => s.structureTheBringerOfDoomFloatingTable,
+  'pots_room': (s) => s.structureTheBringerOfDoomPotsRoom,
+  'prison': (s) => s.structureTheBringerOfDoomPrison,
+  'break_stair_room': (s) => s.structureTheBringerOfDoomBreakStairRoom,
+};
 
 extension TheBringerOfDoomLayerL10n on TheBringerOfDoomLayer {
   String label(BuildContext context) => switch (this) {

@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:idv_map_guides/core/data.dart';
 import 'package:idv_map_guides/core/world.dart';
 import 'package:idv_map_guides/core_data/classification.dart';
+import 'package:idv_map_guides/core_data/structure_labels_ui.dart';
 import 'package:idv_map_guides/core_data/worlds_base.dart';
 import 'package:idv_map_guides/generated/l10n.dart';
 import 'package:idv_map_guides/maps/phosphorescence_disease/entrance.dart';
@@ -14,6 +15,15 @@ import 'package:idv_map_guides/maps/the_bringer_of_doom/feature.dart';
 import 'package:idv_map_guides/maps/the_bringer_of_doom/l10n.dart';
 import 'package:idv_map_guides/maps/the_bringer_of_doom/layer.dart';
 import 'package:idv_map_guides/maps/the_bringer_of_doom/provider.dart';
+
+Map<String, StructureLabelGetter> structureLabelsFor(WorldType type) => switch (type) {
+  WorldType.theBringerOfDoom => theBringerOfDoomStructureLabels,
+  WorldType.phosphorescenceDisease => phosphorescenceDiseaseStructureLabels,
+};
+
+extension WorldsProviderStructureLabelsL10n<W extends BaseWorldsEnums> on WorldsProvider<W> {
+  Map<String, StructureLabelGetter> get structureLabels => structureLabelsFor(type);
+}
 
 extension WorldTypeL10n on WorldType {
   String label(BuildContext context) => switch (this) {
