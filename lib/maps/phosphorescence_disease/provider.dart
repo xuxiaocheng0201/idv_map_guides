@@ -151,6 +151,22 @@ enum PhosphorescenceDiseaseNightmareWorlds implements BaseWorldsEnums {
 }
 
 const String _minecartTypeName = 'minecart';
+const String _workingRoomTypeName = 'room_working';
+
+Set<Node> _workingRoomResources(World world) {
+  final ids = world.rooms[_workingRoomTypeName];
+  if (ids == null) return <Node>{};
+  final result = <Node>{};
+  for (final id in ids) {
+    final placed = world.structures[id];
+    if (placed == null) continue;
+    if (placed.layer != PhosphorescenceDiseaseLayer.level2) continue;
+    for (final node in world.structureResources(id)) {
+      if (world.possibleResources.contains(node)) result.add(node);
+    }
+  }
+  return result;
+}
 
 Set<Node> _minecartExitNodes(World world) {
   return world.structures.values
@@ -187,9 +203,10 @@ class PhosphorescenceDiseaseWorldsNightmareProvider extends WorldsProvider<Phosp
     if (churchNode != null && starRoomNode != null) {
       keyResource = KeyResource(position: starRoomNode, transport: churchNode);
     }
+    final workingResources = _workingRoomResources(world);
     return NavigateInfos(
-      resources: Set.of(world.resources),
-      possibleResources: Set.of(world.possibleResources),
+      resources: <Node>{...world.resources, ...workingResources},
+      possibleResources: world.possibleResources.difference(workingResources),
       exits: _minecartExitNodes(world),
       keyResource: keyResource,
     );
