@@ -57,6 +57,41 @@ class _PathNodeInfo {
   );
 }
 
+/// 将完整的跨层路线，切成只连续出现在 [layer] 本层的若干路线段。
+///
+/// - 同层相邻移动的节点归入同一段；
+/// - 传送等同层跳转（或从其他层回到本层）后，第一个本层节点作为新路段的起点保留，不会丢失；
+/// - 本层节点之后紧邻的其他层节点（楼梯/洞口出口）补入当前路段末尾，使线段画到出口处。
+List<List<Node>> splitPathPolylines(List<Node> path, GroundLayer layer) {
+  final polylines = <List<Node>>[];
+  List<Node>? current;
+  Node? prevNode;
+  void flush() {
+    final c = current;
+    if (c != null && c.isNotEmpty) polylines.add(c);
+    current = null;
+  }
+  for (final node in path) {
+    final nodeOnThisLayer = node.layer == layer;
+    final isPlainMove = prevNode != null && (node.x - prevNode.x).abs() + (node.y - prevNode.y).abs() == 1;
+    final isCrossLayerEntry = prevNode != null && prevNode.layer == layer && !nodeOnThisLayer && isPlainMove;
+    if (nodeOnThisLayer) {
+      final continues = current != null && prevNode != null && prevNode.layer == layer && isPlainMove;
+      if (!continues) flush();
+      (current ??= <Node>[]).add(node);
+      prevNode = node;
+    } else if (isCrossLayerEntry) {
+      (current ??= <Node>[]).add(node);
+      prevNode = node;
+    } else {
+      flush();
+      prevNode = node;
+    }
+  }
+  flush();
+  return polylines;
+}
+
 void paintPath(
   Canvas canvas,
   double cellSize,
@@ -68,25 +103,7 @@ void paintPath(
   if (path.isEmpty || cellSize <= 0) return;
 
   // 将完整的跨层路线，切成只连续出现在本层的若干路线段
-  final polylines = <List<Node>>[];
-  List<Node>? current;
-  Node? prevNode;
-  for (final node in path) {
-    final nodeOnThisLayer = node.layer == layer;
-    final isPlainMove = prevNode == null || (node.x - prevNode.x).abs() + (node.y - prevNode.y).abs() == 1;
-    final isCrossLayerEntry = prevNode != null && prevNode.layer == layer && !nodeOnThisLayer && isPlainMove;
-    if (!isPlainMove || (!nodeOnThisLayer && !isCrossLayerEntry)) {
-      if (current != null && current.isNotEmpty) {
-        polylines.add(current);
-      }
-      current = null;
-      prevNode = null;
-      continue;
-    }
-    (current ??= <Node>[]).add(node);
-    prevNode = node;
-  }
-  if (current != null && current.isNotEmpty) polylines.add(current);
+  final polylines = splitPathPolylines(path, layer);
   if (polylines.isEmpty) return;
 
   // 统计每个单元格的路径节点信息
