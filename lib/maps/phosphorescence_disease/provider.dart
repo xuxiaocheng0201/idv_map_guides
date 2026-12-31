@@ -40,7 +40,6 @@ EntranceFeature _inferEntranceFeature(World world, PhosphorescenceDiseaseEntranc
     PhosphorescenceDiseaseEntranceType.entranceLeft ||
     PhosphorescenceDiseaseEntranceType.entranceRight => PhosphorescenceDiseaseEntranceFeature.b1(_inferB1Feature(world, entrance)),
     PhosphorescenceDiseaseEntranceType.main ||
-    PhosphorescenceDiseaseEntranceType.stonecutter ||
     PhosphorescenceDiseaseEntranceType.churchB4 ||
     PhosphorescenceDiseaseEntranceType.starTransport => throw StateError('invalid entrance type'),
   };
@@ -52,7 +51,6 @@ EntranceFeature _inferEntranceFeature(World world, PhosphorescenceDiseaseEntranc
   return switch (entrance) {
     PhosphorescenceDiseaseEntranceType.entranceLeft => entranceLeft,
     PhosphorescenceDiseaseEntranceType.entranceRight => entranceRight,
-    PhosphorescenceDiseaseEntranceType.stonecutter => null,
     PhosphorescenceDiseaseEntranceType.main ||
     PhosphorescenceDiseaseEntranceType.churchB4 ||
     PhosphorescenceDiseaseEntranceType.starTransport => throw StateError('invalid entrance type'),

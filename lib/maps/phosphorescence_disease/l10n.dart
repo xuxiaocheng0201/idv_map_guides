@@ -37,7 +37,6 @@ extension PhosphorescenceDiseaseEntranceTypeL10n on PhosphorescenceDiseaseEntran
       PhosphorescenceDiseaseEntranceType.main => '矿井',
       PhosphorescenceDiseaseEntranceType.entranceLeft => S.of(context).entranceTypePhosphorescenceDiseaseTurnLeft,
       PhosphorescenceDiseaseEntranceType.entranceRight => S.of(context).entranceTypePhosphorescenceDiseaseTurnRight,
-      PhosphorescenceDiseaseEntranceType.stonecutter => '切石机',
       PhosphorescenceDiseaseEntranceType.churchB4 => 'B4教堂',
       PhosphorescenceDiseaseEntranceType.starTransport => '寰星房传送',
     };

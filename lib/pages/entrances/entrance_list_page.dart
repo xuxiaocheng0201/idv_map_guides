@@ -10,7 +10,6 @@ import 'package:idv_map_guides/core_navigator/navigator.dart';
 import 'package:idv_map_guides/core_navigator/setting.dart';
 import 'package:idv_map_guides/generated/l10n.dart';
 import 'package:idv_map_guides/main.dart';
-import 'package:idv_map_guides/maps/phosphorescence_disease/entrance.dart';
 import 'package:idv_map_guides/pages/entrances/entrance_navigate_panel.dart';
 import 'package:idv_map_guides/pages/worlds/world_list_page.dart';
 import 'package:idv_map_guides/painter/entrance_thumbnail_painter.dart';
@@ -51,8 +50,6 @@ class _EntranceFeaturePageState extends State<EntranceFeaturePage> with SingleTi
 
   final Map<BaseWorldsEnums, bool> _suspiciousWorlds = {};
   bool get _hasSuspiciousStructures => _suspiciousWorlds.values.any((suspicious) => suspicious);
-  final Map<BaseWorldsEnums, bool> _missingStonecutter = {};
-  bool get _hasMissingStonecutter => _missingStonecutter.values.any((missing) => missing);
 
   @override
   void initState() {
@@ -76,8 +73,6 @@ class _EntranceFeaturePageState extends State<EntranceFeaturePage> with SingleTi
       var hasKeyResource = false;
       _worlds.clear();
       _suspiciousWorlds.clear();
-      _missingStonecutter.clear();
-      final checkStonecutter = manager.provider.type == WorldType.phosphorescenceDisease;
       for (final entrance in manager.provider.validEntrances) {
         final featureMap = SplayTreeMap<EntranceFeature, LinkedHashMap<BoolList, List<BaseWorldsEnums>>>();
         for (final worldType in manager.provider.allWorlds) {
@@ -93,7 +88,6 @@ class _EntranceFeaturePageState extends State<EntranceFeaturePage> with SingleTi
           mapWeights ??= infos.navigateWeights;
           hasKeyResource |= infos.keyResource != null;
           _suspiciousWorlds[worldType] = world.suspiciousStructures.isNotEmpty;
-          _missingStonecutter[worldType] = checkStonecutter && world.entrances[PhosphorescenceDiseaseEntranceType.stonecutter] == null;
         }
         _worlds[entrance] = featureMap;
       }
@@ -123,14 +117,6 @@ class _EntranceFeaturePageState extends State<EntranceFeaturePage> with SingleTi
               child: Padding(
                 padding: EdgeInsets.symmetric(horizontal: 8),
                 child: Icon(Icons.report_gmailerrorred, color: Colors.red, size: 20),
-              ),
-            ),
-          if (editorMode.value && !_loading && _hasMissingStonecutter)
-            const Tooltip(
-              message: '当前难度下存在缺少切石机入口的地图',
-              child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: 8),
-                child: Icon(Icons.warning_amber_rounded, color: Colors.orange, size: 20),
               ),
             ),
           IconButton(
@@ -254,22 +240,10 @@ class _EntranceFeaturePageState extends State<EntranceFeaturePage> with SingleTi
             for (final worldType in worlds)
               if (_suspiciousWorlds[worldType] ?? false) worldType,
           ];
-          final missingStonecutterWorlds = [
-            for (final worldType in worlds)
-              if (_missingStonecutter[worldType] ?? false) worldType,
-          ];
-          final marked = editorMode.value && (suspiciousWorlds.isNotEmpty || missingStonecutterWorlds.isNotEmpty);
-          final message = [
-            worlds.map((worldType) => worldLabel(worldType, context)).join(' / '),
-            if (editorMode.value && suspiciousWorlds.isNotEmpty)
-              '需要校对的结构：${suspiciousWorlds.map((m) => worldLabel(m, context)).join('、')}',
-            if (editorMode.value && missingStonecutterWorlds.isNotEmpty)
-              '缺少切石机入口：${missingStonecutterWorlds.map((m) => worldLabel(m, context)).join('、')}',
-          ].join('\n');
           return LayoutBuilder(
             builder: (context, constraints) {
               return Tooltip(
-                message: message,
+                message: worlds.map((m) => worldLabel(m, context)).join(' / '),
                 verticalOffset: constraints.maxWidth / 2 + 4,
                 showDuration: const Duration(seconds: 3),
                 child: FutureBuilder<World>(
@@ -318,7 +292,7 @@ class _EntranceFeaturePageState extends State<EntranceFeaturePage> with SingleTi
                               painter: _painter(world, firstWorld, entrance),
                             ),
                           ),
-                          if (marked)
+                          if (editorMode.value && suspiciousWorlds.isNotEmpty)
                             Positioned(
                               top: 2,
                               right: 2,
