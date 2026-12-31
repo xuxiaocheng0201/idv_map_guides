@@ -79,7 +79,7 @@ sealed class _DoubleAction with _$DoubleAction {
   const factory _DoubleAction.teleport() = _TeleportAction;
 }
 
-({List<Node> path1, List<Node> path2}) navigateDouble(World world, NavigateDoubleArguments arguments) {
+DoubleRoutePath navigateDouble(World world, NavigateDoubleArguments arguments) {
   var keyResource = arguments.keyResource;
   if (keyResource != null && !arguments.resources.contains(keyResource.position)) {
     keyResource = null;
@@ -94,7 +94,7 @@ sealed class _DoubleAction with _$DoubleAction {
 
   // 关键资源点和权重
   final graph = NavigationGraph.build(world, entranceLinks: arguments.entranceLinks);
-  if (graph.isEmpty) return (path1: <Node>[], path2: <Node>[]);
+  if (graph.isEmpty) return (path1: <Node>[], path2: <Node>[], resourceOwners: <Node, int>{});
   final keyTransportNodeIndex = keyResource == null ? null : graph.indexOf(keyResource.transport);
   final exitNodeIndexes = arguments.exits.map(graph.indexOf).toSet();
 
@@ -483,7 +483,7 @@ sealed class _DoubleAction with _$DoubleAction {
   int? bestCost = greedyCost;
   _DoubleAStarState? bestFinalState;
   final startH = heuristicDouble(startState, bestCost);
-  if (startH == null) return (path1: <Node>[], path2: <Node>[]); // 起点状态无解
+  if (startH == null) return (path1: <Node>[], path2: <Node>[], resourceOwners: <Node, int>{}); // 起点状态无解
   final pq = HeapPriorityQueue<(int, int, _DoubleAStarState)>(
     compareSequentially([
       compare<(int, int, _DoubleAStarState)>((e) => e.$1),
@@ -775,19 +775,38 @@ sealed class _DoubleAction with _$DoubleAction {
     }
     return result;
   }
+  // 8. 资源归属：地标路径里出现过该资源点的玩家即为领取者
+  //
+  // 地标路径中每个地标就是一次「顺路去取」，中间经过的格子不会出现在这里，
+  // 所以这就是算法认定的领取者，而不是「谁碰巧路过」。
+  final resourceOwners = <Node, int>{};
+  void markOwners(List<int> landmarks, int who) {
+    for (final index in landmarks) {
+      if (index < 0) continue; // 传送占位
+      final node = landmarkNodes[index];
+      if (!arguments.resources.contains(node)) continue;
+      final existing = resourceOwners[node];
+      resourceOwners[node] = existing == null || existing == who ? who : 0;
+    }
+  }
+
+  markOwners(path1, 1);
+  markOwners(path2, 2);
+
   // 返回原始节点路线
   final path1Indexes = expandLandmarkPath(path1);
   final path2Indexes = expandLandmarkPath(path2);
   return (
     path1: path1Indexes.map(graph.nodeAt).toList(),
     path2: path2Indexes.map(graph.nodeAt).toList(),
+    resourceOwners: resourceOwners,
   );
 }
 
 @SquadronService(baseUrl: '~/workers')
 base class NavigateDoubleSquadron {
   @SquadronMethod()
-  Future<(Uint8List, Uint8List)> doCompute(
+  Future<Uint8List> doCompute(
     Uint8List codecData,
     Uint8List structuresFile,
     Uint8List worldFile,
@@ -800,7 +819,7 @@ base class NavigateDoubleSquadron {
       final worldInstance = constructWorld(structures, world);
       final navigateArguments = deserializeNavigateDoubleArguments(arguments, codec);
       final result = navigateDouble(worldInstance, navigateArguments);
-      return (serializeNavigatePath(result.path1, codec), serializeNavigatePath(result.path2, codec));
+      return serializeNavigateDoubleResult(result, codec);
     } catch (e, st) {
       // ignore: avoid_print
       assert(() { print(e); print(st); return true; }());
@@ -809,7 +828,7 @@ base class NavigateDoubleSquadron {
   }
 }
 
-Future<({List<Node> path1, List<Node> path2})> navigateDoubleAsync(
+Future<DoubleRoutePath> navigateDoubleAsync(
   WorldCodec codec,
   Uint8List structuresFile,
   Uint8List worldFile,
@@ -819,8 +838,8 @@ Future<({List<Node> path1, List<Node> path2})> navigateDoubleAsync(
   try {
     final arguments = serializeNavigateDoubleArguments(navigateArguments, codec);
     final codecData = serializeWorldCodec(codec);
-    final (result1, result2) = await worker.doCompute(codecData, structuresFile, worldFile, arguments);
-    return (path1: deserializeNavigatePath(result1, codec), path2: deserializeNavigatePath(result2, codec));
+    final result = await worker.doCompute(codecData, structuresFile, worldFile, arguments);
+    return deserializeNavigateDoubleResult(result, codec);
   } finally {
     worker.stop();
   }

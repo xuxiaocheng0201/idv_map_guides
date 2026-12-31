@@ -6,6 +6,7 @@ import 'package:idv_map_guides/core_navigator/setting.dart';
 import 'package:idv_map_guides/generated/l10n.dart';
 import 'package:idv_map_guides/pages/navigate/navigate_card.dart';
 import 'package:idv_map_guides/pages/navigate/navigate_settings.dart';
+import 'package:idv_map_guides/painter/path_drawer.dart';
 import 'package:material_ui/material_ui.dart';
 
 enum NavigateEditMode { none, start, start2, resource }
@@ -67,6 +68,7 @@ class WorldNavigatePanel extends StatelessWidget {
       leading: <Widget>[
         if (settings.useDouble)
           _PathViewCard(pathView: pathView, onChanged: onPathViewChanged),
+        if (settings.useDouble) const _RouteLegend(),
         _StartNodeCard(
           icon: Icons.flag,
           title: S.of(context).worldsNavigateStartNode,
@@ -351,6 +353,71 @@ class _PathLengthCard extends StatelessWidget {
               child: CircularProgressIndicator(strokeWidth: 2),
             )
           : null,
+    );
+  }
+}
+
+class _RouteLegend extends StatelessWidget {
+  const _RouteLegend();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final textStyle = theme.textTheme.bodySmall;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const _LegendBadge(color: pathColor, owner: 1),
+              const SizedBox(width: 6),
+              Text(S.of(context).worldsNavigateLegendPlayer1, style: textStyle),
+              const SizedBox(width: 14),
+              const _LegendBadge(color: path2Color, owner: 2),
+              const SizedBox(width: 6),
+              Text(S.of(context).worldsNavigateLegendPlayer2, style: textStyle),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            S.of(context).worldsNavigateLegendOwnerHint,
+            style: textStyle?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _LegendBadge extends StatelessWidget {
+  final Color color;
+  final int owner;
+
+  const _LegendBadge({required this.color, required this.owner});
+
+  @override
+  Widget build(BuildContext context) {
+    final square = owner == 2;
+    return Container(
+      width: 16,
+      height: 16,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: color,
+        shape: square ? BoxShape.rectangle : BoxShape.circle,
+        borderRadius: square ? BorderRadius.circular(4) : null,
+      ),
+      child: Text(
+        '$owner',
+        style: const TextStyle(
+          color: Color(0xFF07121B),
+          fontSize: 11,
+          fontWeight: FontWeight.w800,
+          height: 1,
+        ),
+      ),
     );
   }
 }

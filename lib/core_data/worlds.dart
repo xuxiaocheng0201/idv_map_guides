@@ -191,7 +191,7 @@ class WorldsManager<W extends BaseWorldsEnums> {
     );
   }
 
-  Future<({List<Node> path1, List<Node> path2})> getNavigateDoubleResult(W world, NavigateDoubleArguments arguments) async {
+  Future<DoubleRoutePath> getNavigateDoubleResult(W world, NavigateDoubleArguments arguments) async {
     final structuresFile = (await _getStructures()).$1;
     final worldFile = (await _getWorld(world)).$1;
     await _getPrecomputedNavigatorDouble(world);

@@ -15,6 +15,7 @@ class WorldLayerPaint extends StatelessWidget {
   final Set<Node>? resources;
   final List<Node>? path;
   final List<Node>? path2;
+  final Map<Node, int> resourceOwners;
   final void Function(GroundLayer layer, int x, int y)? onCellTap;
   final bool showLabels;
   final Map<String, StructureLabelGetter> structureLabels;
@@ -36,6 +37,7 @@ class WorldLayerPaint extends StatelessWidget {
     this.resources,
     this.path,
     this.path2,
+    this.resourceOwners = const <Node, int>{},
     this.onCellTap,
     this.showLabels = true,
     this.structureLabels = const <String, StructureLabelGetter>{},
@@ -55,6 +57,7 @@ class WorldLayerPaint extends StatelessWidget {
             painter.path = path ?? <Node>[];
             painter.path2 = path2 ?? <Node>[];
             painter.resources = resources ?? <Node>{};
+            painter.resourceOwners = resourceOwners;
             final style = pathStyle;
             if (style != null) painter.pathStyle = style;
             painter.pathReveal = pathReveal;

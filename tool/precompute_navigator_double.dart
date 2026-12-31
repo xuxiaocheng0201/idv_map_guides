@@ -1,6 +1,5 @@
 import 'dart:io';
 
-import 'package:idv_map_guides/core/data.dart';
 import 'package:idv_map_guides/core/serde.dart';
 import 'package:idv_map_guides/core/world.dart';
 import 'package:idv_map_guides/core_data/classification.dart';
@@ -93,7 +92,7 @@ Future<void> main(List<String> args) async {
         final worldInstance = constructWorld(structures, deserializeWorld(worldBytes, codec));
         final arguments = UnionNavigateArguments(provider: provider, world: worldInstance, defaultEntrance: provider.validEntrances.first);
         final navigateArgs = generatePreloadDoubleArguments(arguments);
-        final paths = <NavigateDoubleArguments, ({List<Node> path1, List<Node> path2})>{};
+        final paths = <NavigateDoubleArguments, DoubleRoutePath>{};
         for (int i = 0; i < navigateArgs.length; i++) {
           final arg = navigateArgs[i];
           stdout.writeln('[precompute/double] (${i + 1}/${navigateArgs.length}) ${arg.resources.length} 个资源点，计算中...');

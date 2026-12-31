@@ -60,6 +60,22 @@ class PathStyle {
   /// 流光不透明度
   final double flowAlpha;
 
+  /// 交叉断口：同一格子上竖直穿过与水平穿过相遇时，给先画的那条让出的空隙
+  /// （cellSize 倍数，两侧各让出这么多，0 表示不断口）。
+  ///
+  /// 断口是几何断口——把线切成两段、中间留空，露出下方地图，不需要混合模式。
+  final double crossingHalo;
+
+  /// 资源归属断口：不是领取者的路线经过该资源格时让出的空隙
+  /// （cellSize 倍数，两侧各让出这么多，0 表示不断口）。
+  final double ownerHalo;
+
+  /// 直角拐角的圆角半径（cellSize 倍数，0 表示保持直角）。
+  ///
+  /// 圆角会把拐角切进它自己所在的象限，因此同一个格子上两个不同方向的转弯
+  /// 会自然分开，不再合成一个分不清来去的十字。
+  final double cornerRadius;
+
   const PathStyle({
     this.lineWidth = 0.12,
     this.opacity = 1.0,
@@ -76,6 +92,9 @@ class PathStyle {
     this.flowPeriod = 1.80,
     this.flowWidth = 0.06,
     this.flowAlpha = 0.95,
+    this.crossingHalo = 0.0,
+    this.ownerHalo = 0.10,
+    this.cornerRadius = 0.0,
   });
 
   /// 深色描边（阶段一使用的样式）
@@ -110,6 +129,17 @@ class PathStyle {
   /// 半透明叠加（不压断）
   static const PathStyle translucent = PathStyle(opacity: 0.8);
 
+  /// 半透明叠加 + 圆角拐弯 + 交叉断口（默认样式）。
+  ///
+  /// 圆角把 90° 拐弯收进它自己所在的象限，两个不同方向的转弯因此各自缩开；
+  /// crossingHalo 只在同格「竖直直穿 × 水平直穿」时让先画的那条让出空隙。
+  static const PathStyle translucentOverpass = PathStyle(
+    opacity: 0.8,
+    crossingHalo: 0.08,
+    ownerHalo: 0.10,
+    cornerRadius: 0.34,
+  );
+
   @override
   bool operator ==(Object other) {
     return other is PathStyle &&
@@ -127,14 +157,18 @@ class PathStyle {
         other.flowDash == flowDash &&
         other.flowPeriod == flowPeriod &&
         other.flowWidth == flowWidth &&
-        other.flowAlpha == flowAlpha;
+        other.flowAlpha == flowAlpha &&
+        other.crossingHalo == crossingHalo &&
+        other.ownerHalo == ownerHalo &&
+        other.cornerRadius == cornerRadius;
   }
 
   @override
   int get hashCode => Object.hash(
         lineWidth, opacity, casingColor, casingWidth, cutCrossings, cutGap,
         glowSigma, glowAlpha, laneSpacing, arrowSize, arrowStrokeWidth,
-        flowDash, flowPeriod, flowWidth, flowAlpha,
+        flowDash, flowPeriod, flowWidth, flowAlpha, crossingHalo, ownerHalo,
+        cornerRadius,
       );
 }
 
@@ -227,7 +261,12 @@ class RouteLine {
   /// 绘制顺序由传入列表的顺序决定，靠后的路线显示在上层。
   final int laneOrder;
 
-  const RouteLine({required this.path, required this.color, this.laneOrder = 0});
+  /// 这条路线属于哪位玩家（1 / 2）；0 表示无归属概念（单路线）。
+  ///
+  /// 用于资源归属绘制：不是领取者的路线在经过该资源格时会断开一小段。
+  final int player;
+
+  const RouteLine({required this.path, required this.color, this.laneOrder = 0, this.player = 0});
 }
 
 class _PathSegment {
@@ -252,6 +291,190 @@ class _RouteGeometry {
   _RouteGeometry(this.line, this.polylines, this.segments);
 }
 
+
+const int _armNorth = 1;
+const int _armEast = 2;
+const int _armSouth = 4;
+const int _armWest = 8;
+const int _armsVertical = _armNorth | _armSouth;
+const int _armsHorizontal = _armEast | _armWest;
+
+/// 路线在某个格子上的一次经过：由进入、离开两个方向构成的“臂”。
+class _CellPass {
+  final int routeIndex;
+  final int polylineIndex;
+  final int nodeIndex;
+  final int arms;
+  final Node node;
+  final Offset point;
+
+  const _CellPass(this.routeIndex, this.polylineIndex, this.nodeIndex, this.arms, this.node, this.point);
+
+  bool get straightVertical => arms == _armsVertical;
+  bool get straightHorizontal => arms == _armsHorizontal;
+}
+
+int _comparePassOrder(_CellPass a, _CellPass b) {
+  if (a.routeIndex != b.routeIndex) return a.routeIndex.compareTo(b.routeIndex);
+  if (a.polylineIndex != b.polylineIndex) return a.polylineIndex.compareTo(b.polylineIndex);
+  return a.nodeIndex.compareTo(b.nodeIndex);
+}
+
+int _armBetween(Node from, Node to) {
+  final dx = to.x - from.x;
+  final dy = to.y - from.y;
+  if (dx == 0 && dy == 0) return 0;
+  if (dy.abs() >= dx.abs()) return dy > 0 ? _armNorth : _armSouth;
+  return dx > 0 ? _armEast : _armWest;
+}
+
+int _armsAt(List<Node> nodes, int index) {
+  var arms = 0;
+  if (index > 0) arms |= _armBetween(nodes[index - 1], nodes[index]);
+  if (index + 1 < nodes.length) arms |= _armBetween(nodes[index], nodes[index + 1]);
+  return arms;
+}
+
+/// 一次竖直穿过与一次水平穿过互不相邻地遇见 → 需要立交断口。
+bool _needsBridge(_CellPass lower, _CellPass upper) {
+  if ((lower.arms & upper.arms) != 0) return false;
+  return (lower.straightVertical && upper.straightHorizontal) ||
+      (lower.straightHorizontal && upper.straightVertical);
+}
+
+/// 上层路线与 [lower] 的交点坐标（[lower] 只看紧邻该节点的两条线段）。
+Offset? _crossingPoint(List<Offset> points, _CellPass lower, _CellPass upper) {
+  final vertical = lower.straightVertical;
+  final target = vertical ? upper.point.dy : upper.point.dx;
+  for (int s = lower.nodeIndex - 1; s <= lower.nodeIndex; s++) {
+    if (s < 0 || s + 1 >= points.length) continue;
+    final a = points[s];
+    final b = points[s + 1];
+    final from = vertical ? a.dy : a.dx;
+    final to = vertical ? b.dy : b.dx;
+    if ((to - from).abs() < 1e-6) continue;
+    final lo = math.min(from, to);
+    final hi = math.max(from, to);
+    if (target < lo - 1e-6 || target > hi + 1e-6) continue;
+    return vertical ? Offset(a.dx, target) : Offset(target, a.dy);
+  }
+  return null;
+}
+
+/// 折线上离 [target] 最近的点的弧长位置。
+double? _arcNearest(List<Offset> points, Offset target) {
+  double best = double.infinity;
+  double? arc;
+  double acc = 0;
+  for (int i = 0; i + 1 < points.length; i++) {
+    final a = points[i];
+    final b = points[i + 1];
+    final v = b - a;
+    final len = v.distance;
+    if (len < 1e-6) continue;
+    final d = target - a;
+    final t = ((d.dx * v.dx + d.dy * v.dy) / (len * len)).clamp(0.0, 1.0);
+    final closest = a + v * t;
+    final dist = (closest - target).distance;
+    if (dist < best - 1e-9) {
+      best = dist;
+      arc = acc + t * len;
+    }
+    acc += len;
+  }
+  return arc;
+}
+
+/// 把直角顶点削成小圆角（用两段二次贝塞尔近似成折线，便于后续按弧长切片）。
+List<Offset> _roundCorners(List<Offset> points, double radius) {
+  if (radius <= 0 || points.length < 3) return points;
+  final out = <Offset>[points.first];
+  for (int i = 1; i + 1 < points.length; i++) {
+    final cur = points[i];
+    final v1 = points[i - 1] - cur;
+    final v2 = points[i + 1] - cur;
+    final l1 = v1.distance;
+    final l2 = v2.distance;
+    if (l1 < 1e-6 || l2 < 1e-6) continue;
+    final u1 = v1 / l1;
+    final u2 = v2 / l2;
+    final dot = u1.dx * u2.dx + u1.dy * u2.dy;
+    // 直行（dot≈-1）和折返（dot≈1）都不做圆角
+    if (dot < -0.999 || dot > 0.999) {
+      out.add(cur);
+      continue;
+    }
+    final r = math.min(radius, math.min(l1, l2) * 0.5);
+    if (r < 1e-3) {
+      out.add(cur);
+      continue;
+    }
+    final t1 = cur + u1 * r;
+    final t2 = cur + u2 * r;
+    out.add(t1);
+    for (int k = 1; k <= 2; k++) {
+      final t = k / 3.0;
+      final mt = 1 - t;
+      out.add(t1 * (mt * mt) + cur * (2 * t * mt) + t2 * (t * t));
+    }
+    out.add(t2);
+  }
+  out.add(points.last);
+  return out;
+}
+
+/// 弧长区间列表：总长度减去若干断口区间。
+List<(double, double)> _visibleIntervals(double total, List<(double, double)> gaps) {
+  if (total <= 1e-6) return const [];
+  if (gaps.isEmpty) return [(0.0, total)];
+  final sorted = [...gaps]..sort((a, b) => a.$1.compareTo(b.$1));
+  final out = <(double, double)>[];
+  double cursor = 0;
+  for (final gap in sorted) {
+    final s = math.max(0.0, gap.$1);
+    final e = math.min(total, gap.$2);
+    if (e <= s) continue;
+    if (s > cursor) out.add((cursor, s));
+    if (e > cursor) cursor = e;
+  }
+  if (cursor < total) out.add((cursor, total));
+  return [for (final interval in out) if (interval.$2 - interval.$1 > 1e-6) interval];
+}
+
+bool _inGap(List<(double, double)> gaps, double arc) {
+  for (final gap in gaps) {
+    if (arc > gap.$1 && arc < gap.$2) return true;
+  }
+  return false;
+}
+
+List<List<Offset>> _sliceOutGaps(List<Offset> points, List<(double, double)> gaps) {
+  if (points.length < 2) return const [];
+  if (gaps.isEmpty) return [points];
+  final total = _arcLength(points);
+  final out = <List<Offset>>[];
+  for (final (start, end) in _visibleIntervals(total, gaps)) {
+    final slice = _sliceByArc(points, start, end);
+    if (slice.length >= 2) out.add(slice);
+  }
+  return out;
+}
+
+/// 折线上弧长 [arc] 处的点与前进方向。
+(Offset, Offset)? _sampleAtArc(List<Offset> points, double arc) {
+  double acc = 0;
+  for (int i = 0; i + 1 < points.length; i++) {
+    final v = points[i + 1] - points[i];
+    final len = v.distance;
+    if (len < 1e-6) continue;
+    if (acc + len >= arc) {
+      final dir = v / len;
+      return (points[i] + dir * (arc - acc), dir);
+    }
+    acc += len;
+  }
+  return null;
+}
 bool _cellLess((int, int) a, (int, int) b) {
   return a.$1 < b.$1 || (a.$1 == b.$1 && a.$2 < b.$2);
 }
@@ -263,7 +486,8 @@ bool _cellLess((int, int) a, (int, int) b) {
 /// - [PathStyle.cutCrossings] 为 false 且带描边时，后画路线的描边会盖住下层路线；
 /// - 箭头按直线段降密，每段直线只画一个；
 /// - [reveal] 为 0~1 的揭示进度，用于绘制动画；1 表示完整绘制；
-/// - 列表顺序即绘制顺序，靠后的路线显示在上层；[RouteLine.laneOrder] 决定车道次序（小者在上/左侧）。
+/// - 列表顺序即绘制顺序，靠后的路线显示在上层；[RouteLine.laneOrder] 决定车道次序（小者在上/左侧）；
+/// - [owners] 给出每个资源点由哪位玩家领取，不属于自己的资源格会让出 [PathStyle.ownerHalo] 的断口。
 void paintRoutes(
   Canvas canvas,
   double cellSize,
@@ -273,6 +497,7 @@ void paintRoutes(
   PathStyle style = PathStyle.darkCasing,
   double reveal = 1.0,
   double? flowPhase,
+  Map<Node, int> owners = const <Node, int>{},
 }) {
   if (routes.isEmpty || cellSize <= 0 || reveal <= 0) return;
 
@@ -355,9 +580,110 @@ void paintRoutes(
     routePoints.add(pointsByPolyline);
   }
 
+  // 3.5 交叉断口：同一个格子上，竖直穿过与水平穿过相遇时，让先画的那一条断开，
+  // 后画的线从上面跨过——读起来就是立交，而不是糊成一团的十字。
+  final crossingMarks = <List<List<Offset>>>[
+    for (final geometry in geometries)
+      [for (final _ in geometry.polylines) <Offset>[]],
+  ];
+  if (style.crossingHalo > 0) {
+    final passesByCell = <(int, int), List<_CellPass>>{};
+    for (int r = 0; r < geometries.length; r++) {
+      final polylines = geometries[r].polylines;
+      for (int p = 0; p < polylines.length; p++) {
+        final nodes = polylines[p];
+        for (int i = 0; i < nodes.length; i++) {
+          final arms = _armsAt(nodes, i);
+          if (arms == 0) continue;
+          passesByCell.putIfAbsent((nodes[i].x, nodes[i].y), () => <_CellPass>[]).add(
+            _CellPass(r, p, i, arms, nodes[i], routePoints[r][p][i]),
+          );
+        }
+      }
+    }
+    for (final passes in passesByCell.values) {
+      if (passes.length < 2) continue;
+      passes.sort(_comparePassOrder);
+      for (int k = 1; k < passes.length; k++) {
+        for (int j = 0; j < k; j++) {
+          final lower = passes[j];
+          final upper = passes[k];
+          if (!_needsBridge(lower, upper)) continue;
+          final points = routePoints[lower.routeIndex][lower.polylineIndex];
+          final mark = _crossingPoint(points, lower, upper);
+          if (mark == null) continue;
+          crossingMarks[lower.routeIndex][lower.polylineIndex].add(mark);
+        }
+      }
+    }
+  }
+
+  // 3.5b 资源归属断口：该资源不是这条路线所属玩家的，就让出一点空隙，
+  // 读起来是「这条线只是路过，不负责取」。领取者那条仍然实线压过去。
+  final ownerMarks = <List<List<Offset>>>[
+    for (final geometry in geometries) [for (final _ in geometry.polylines) <Offset>[]],
+  ];
+  if (style.ownerHalo > 0 && owners.isNotEmpty) {
+    for (int r = 0; r < geometries.length; r++) {
+      final player = geometries[r].line.player;
+      if (player <= 0) continue;
+      final polylines = geometries[r].polylines;
+      for (int p = 0; p < polylines.length; p++) {
+        final nodes = polylines[p];
+        for (int i = 0; i < nodes.length; i++) {
+          final owner = owners[nodes[i]];
+          if (owner == null || owner == 0 || owner == player) continue;
+          ownerMarks[r][p].add(routePoints[r][p][i]);
+        }
+      }
+    }
+  }
+
+  // 3.6 圆角：把直角顶点削成小圆角。拐角切进它自己所在的象限，所以同一格子上
+  // 两个不同方向的转弯会各自缩开，不会叠成一个分不清来去的十字。
+  final drawnPoints = <List<List<Offset>>>[
+    for (final polylines in routePoints)
+      [
+        for (final points in polylines) _roundCorners(points, cellSize * style.cornerRadius),
+      ],
+  ];
+
+  // 3.7 把交叉点换算成圆角折线上的弧长断口
+  final crossingGaps = <List<List<(double, double)>>>[
+    for (final polylines in drawnPoints) [for (final _ in polylines) <(double, double)>[]],
+  ];
+  if (style.crossingHalo > 0) {
+    final half = cellSize * (style.lineWidth * 0.5 + style.crossingHalo);
+    for (int r = 0; r < crossingMarks.length; r++) {
+      for (int p = 0; p < crossingMarks[r].length; p++) {
+        final points = drawnPoints[r][p];
+        for (final mark in crossingMarks[r][p]) {
+          final arc = _arcNearest(points, mark);
+          if (arc == null) continue;
+          crossingGaps[r][p].add((arc - half, arc + half));
+        }
+      }
+    }
+  }
+
+  // 3.8 归属断口换算成弧长区间
+  if (style.ownerHalo > 0) {
+    final half = cellSize * (style.lineWidth * 0.5 + style.ownerHalo);
+    for (int r = 0; r < ownerMarks.length; r++) {
+      for (int p = 0; p < ownerMarks[r].length; p++) {
+        final points = drawnPoints[r][p];
+        for (final mark in ownerMarks[r][p]) {
+          final arc = _arcNearest(points, mark);
+          if (arc == null) continue;
+          crossingGaps[r][p].add((arc - half, arc + half));
+        }
+      }
+    }
+  }
+
   // 4. 按揭示进度截断
   final visiblePoints = <List<List<Offset>>>[
-    for (final polylines in routePoints) _revealPolylines(polylines, reveal),
+    for (final polylines in drawnPoints) _revealPolylines(polylines, reveal),
   ];
 
   // 起终点标记位置（用完整坐标，避免随动画抖动）
@@ -378,14 +704,14 @@ void paintRoutes(
   if (style.cutCrossings) {
     _paintRoutesWithCut(canvas, cellSize, geometries, visiblePoints, style);
   } else {
-    _paintRoutesPlain(canvas, cellSize, geometries, visiblePoints, style);
+    _paintRoutesPlain(canvas, cellSize, geometries, visiblePoints, style, crossingGaps);
   }
 
   // 5. 流光：沿行进方向滚动的高亮虚线，只在已揭示的部分上运动
   if (flowPhase != null) {
     _drawFlow(canvas, cellSize, visiblePoints, [
       for (final geo in geometries) geo.line.color,
-    ], style, flowPhase);
+    ], style, flowPhase, crossingGaps);
   }
 
   // 6. 起终点标记画在最上层，边框使用路线颜色以便区分玩家
@@ -403,14 +729,16 @@ void _paintRoutesPlain(
   List<_RouteGeometry> geometries,
   List<List<List<Offset>>> visiblePoints,
   PathStyle style,
+  List<List<List<(double, double)>>> gaps,
 ) {
   for (int r = 0; r < geometries.length; r++) {
     final color = geometries[r].line.color;
     final polylines = visiblePoints[r];
     final paths = <Path>[];
-    for (final points in polylines) {
-      if (points.length < 2) continue;
-      paths.add(_polylinePath(points));
+    for (int p = 0; p < polylines.length; p++) {
+      for (final slice in _sliceOutGaps(polylines[p], gaps[r][p])) {
+        paths.add(_polylinePath(slice));
+      }
     }
     if (style.glowSigma > 0) {
       final glowPaint = _glowPaint(cellSize, style, color);
@@ -428,11 +756,31 @@ void _paintRoutesPlain(
     for (final path in paths) {
       canvas.drawPath(path, linePaint);
     }
-    for (final points in polylines) {
-      for (final run in _splitRuns(points)) {
-        _drawArrowOnRun(canvas, run, cellSize, style, color);
-      }
+    for (int p = 0; p < polylines.length; p++) {
+      _drawArrows(canvas, polylines[p], gaps[r][p], cellSize, style, color);
     }
+  }
+}
+
+/// 每条直线段只画一个箭头，落在段中点；中点落进断口时跳过。
+void _drawArrows(
+  Canvas canvas,
+  List<Offset> points,
+  List<(double, double)> gaps,
+  double cellSize,
+  PathStyle style,
+  Color color,
+) {
+  double arc = 0;
+  for (final run in _splitRuns(points)) {
+    final runArc = _arcLength(run);
+    final mid = arc + runArc / 2;
+    arc += runArc;
+    // 圆角会把一个直角切成几个很短的子段，太短的段不画箭头
+    if (runArc < cellSize * 0.5 || _inGap(gaps, mid)) continue;
+    final sample = _sampleAtArc(points, mid);
+    if (sample == null) continue;
+    _drawArrow(canvas, sample.$1, sample.$2, cellSize, style, color);
   }
 }
 
@@ -471,7 +819,11 @@ void _paintRoutesWithCut(
           canvas.drawPath(path, _casingPaint(cellSize, style));
         }
         canvas.drawPath(path, _linePaint(cellSize, style, color));
-        _drawArrowOnRun(canvas, run, cellSize, style, color);
+        final runArc = _arcLength(run);
+        final sample = _sampleAtArc(run, runArc / 2);
+        if (sample != null) {
+          _drawArrow(canvas, sample.$1, sample.$2, cellSize, style, color);
+        }
       }
     }
   }
@@ -590,37 +942,14 @@ List<List<Offset>> _splitRuns(List<Offset> points) {
   return runs;
 }
 
-void _drawArrowOnRun(
+void _drawArrow(
   Canvas canvas,
-  List<Offset> run,
+  Offset at,
+  Offset dir,
   double cellSize,
   PathStyle style,
   Color color,
 ) {
-  if (run.length < 2) return;
-  double total = 0;
-  for (int s = 0; s + 1 < run.length; s++) {
-    total += (run[s + 1] - run[s]).distance;
-  }
-  if (total < 1e-6) return;
-  final target = total / 2;
-  double acc = 0;
-  Offset? at;
-  Offset? dir;
-  for (int s = 0; s + 1 < run.length; s++) {
-    final a = run[s];
-    final b = run[s + 1];
-    final v = b - a;
-    final len = v.distance;
-    if (len < 1e-6) continue;
-    if (acc + len >= target) {
-      dir = v / len;
-      at = a + dir * (target - acc);
-      break;
-    }
-    acc += len;
-  }
-  if (at == null || dir == null) return;
   final arrowSize = cellSize * style.arrowSize;
   final normal = Offset(-dir.dy, dir.dx);
   final tip = at + dir * (arrowSize * 0.5);
@@ -689,6 +1018,7 @@ void _drawFlow(
   List<Color> colors,
   PathStyle style,
   double phase,
+  List<List<List<(double, double)>>> gaps,
 ) {
   final period = cellSize * style.flowPeriod;
   if (period <= 1e-6) return;
@@ -706,17 +1036,25 @@ void _drawFlow(
       ..strokeWidth = strokeWidth
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
-    for (final points in routePoints[r]) {
+    for (int pi = 0; pi < routePoints[r].length; pi++) {
+      final points = routePoints[r][pi];
       if (points.length < 2) continue;
       final total = _arcLength(points);
       if (total <= 1e-6) continue;
-      for (double p = shift; p < total; p += period) {
-        final s = math.max(p, 0.0);
-        final e = math.min(p + dash, total);
-        if (e - s <= 1e-6) continue;
-        final slice = _sliceByArc(points, s, e);
-        if (slice.length < 2) continue;
-        canvas.drawPath(_polylinePath(slice), paint);
+      for (final (from, to) in _visibleIntervals(total, gaps[r][pi])) {
+        // 只把出发点往后挪整数个周期，亮段节奏与整体相位保持一致。
+        double p = shift;
+        if (from - p >= period) {
+          p += ((from - p) / period).floor() * period;
+        }
+        for (; p < to; p += period) {
+          final s = math.max(p, from);
+          final e = math.min(p + dash, to);
+          if (e - s <= 1e-6) continue;
+          final slice = _sliceByArc(points, s, e);
+          if (slice.length < 2) continue;
+          canvas.drawPath(_polylinePath(slice), paint);
+        }
       }
     }
   }

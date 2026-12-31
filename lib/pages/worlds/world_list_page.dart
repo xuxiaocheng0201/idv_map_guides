@@ -4,6 +4,7 @@ import 'package:idv_map_guides/core/world.dart';
 import 'package:idv_map_guides/core_data/l10n.dart';
 import 'package:idv_map_guides/core_data/worlds.dart';
 import 'package:idv_map_guides/core_data/worlds_base.dart';
+import 'package:idv_map_guides/core_navigator/serde.dart';
 import 'package:idv_map_guides/core_navigator/setting.dart';
 import 'package:idv_map_guides/generated/l10n.dart';
 import 'package:idv_map_guides/pages/worlds/world_navigate_panel.dart';
@@ -237,11 +238,13 @@ class _WorldListPageState extends State<WorldListPage> with TickerProviderStateM
               builder: (context, asyncSnapshot) {
                 List<Node>? path1;
                 List<Node>? path2;
+                var resourceOwners = const <Node, int>{};
                 final data = asyncSnapshot.data;
                 if (navigateDouble) {
-                  if (data is ({List<Node> path1, List<Node> path2})) {
+                  if (data is DoubleRoutePath) {
                     path1 = data.path1;
                     path2 = data.path2;
+                    resourceOwners = data.resourceOwners;
                   }
                 } else {
                   if (data is List<Node>) path1 = data;
@@ -258,6 +261,7 @@ class _WorldListPageState extends State<WorldListPage> with TickerProviderStateM
                     resources: resources ?? <Node>{},
                     path: hidePath1 ? null : path1,
                     path2: hidePath2 ? null : path2,
+                    resourceOwners: resourceOwners,
                     showLabels: _showStructureLabels,
                     structureLabels: manager.provider.structureLabels,
                     pathFlowPhase: _pathFlowPhase,
