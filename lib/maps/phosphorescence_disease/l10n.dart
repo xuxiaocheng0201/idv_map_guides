@@ -20,6 +20,10 @@ final Map<String, StructureLabelGetter> phosphorescenceDiseaseStructureLabels = 
   'church': (s) => s.structurePhosphorescenceDiseaseChurch,
 };
 
+final Map<String, LayerStructureLabelGetter> phosphorescenceDiseaseLayerStructureLabels = <String, LayerStructureLabelGetter>{
+  'room_working': (s, layer) => layer == PhosphorescenceDiseaseLayer.level2 ? s.structurePhosphorescenceDiseaseRoomWorking : null,
+};
+
 extension PhosphorescenceDiseaseLayerL10n on PhosphorescenceDiseaseLayer {
   String label(BuildContext context) {
     return switch (this) {

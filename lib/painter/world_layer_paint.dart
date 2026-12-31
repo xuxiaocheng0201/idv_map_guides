@@ -19,6 +19,7 @@ class WorldLayerPaint extends StatelessWidget {
   final void Function(GroundLayer layer, int x, int y)? onCellTap;
   final bool showLabels;
   final Map<String, StructureLabelGetter> structureLabels;
+  final Map<String, LayerStructureLabelGetter> layerStructureLabels;
 
   /// 路线样式；为 null 时使用 [WorldPainter] 的默认样式
   final PathStyle? pathStyle;
@@ -41,6 +42,7 @@ class WorldLayerPaint extends StatelessWidget {
     this.onCellTap,
     this.showLabels = true,
     this.structureLabels = const <String, StructureLabelGetter>{},
+    this.layerStructureLabels = const <String, LayerStructureLabelGetter>{},
     this.pathStyle,
     this.pathReveal = 1.0,
     this.pathFlowPhase,
@@ -63,8 +65,9 @@ class WorldLayerPaint extends StatelessWidget {
             painter.pathReveal = pathReveal;
             painter.pathFlowPhase = pathFlowPhase;
             final labels = structureLabels;
+            final layerLabels = layerStructureLabels;
             if (showLabels && labels.isNotEmpty) {
-              painter.labelOf = (typeName) => structureLabel(context, labels, typeName);
+              painter.labelOf = (typeName) => structureLabel(context, labels, typeName, layerLabels: layerLabels, layer: layer);
             }
             final cellSize = min(constraints.maxWidth / painter.width, constraints.maxHeight / painter.height);
             final paintSize = Size(painter.width * cellSize, painter.height * cellSize);

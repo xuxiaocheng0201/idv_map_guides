@@ -21,8 +21,14 @@ Map<String, StructureLabelGetter> structureLabelsFor(WorldType type) => switch (
   WorldType.phosphorescenceDisease => phosphorescenceDiseaseStructureLabels,
 };
 
+Map<String, LayerStructureLabelGetter> layerStructureLabelsFor(WorldType type) => switch (type) {
+  WorldType.theBringerOfDoom => const <String, LayerStructureLabelGetter>{},
+  WorldType.phosphorescenceDisease => phosphorescenceDiseaseLayerStructureLabels,
+};
+
 extension WorldsProviderStructureLabelsL10n<W extends BaseWorldsEnums> on WorldsProvider<W> {
   Map<String, StructureLabelGetter> get structureLabels => structureLabelsFor(type);
+  Map<String, LayerStructureLabelGetter> get layerStructureLabels => layerStructureLabelsFor(type);
 }
 
 extension WorldTypeL10n on WorldType {

@@ -264,6 +264,7 @@ class _WorldListPageState extends State<WorldListPage> with TickerProviderStateM
                     resourceOwners: resourceOwners,
                     showLabels: _showStructureLabels,
                     structureLabels: manager.provider.structureLabels,
+                    layerStructureLabels: manager.provider.layerStructureLabels,
                     pathFlowPhase: _pathFlowPhase,
                     onCellTap: _navigateMode ? (tapLayer, x, y) => _handleNavigateCellTap(world, tapLayer, x, y) : null,
                   );
