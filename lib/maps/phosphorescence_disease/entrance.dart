@@ -10,29 +10,17 @@ enum PhosphorescenceDiseaseEntranceType implements EntranceType {
   starTransport;
 
   @override
-  int get code => switch (this) {
-    PhosphorescenceDiseaseEntranceType.main => 0,
-    PhosphorescenceDiseaseEntranceType.entranceLeft => 1,
-    PhosphorescenceDiseaseEntranceType.entranceRight => 2,
-    PhosphorescenceDiseaseEntranceType.churchB4 => 3,
-    PhosphorescenceDiseaseEntranceType.starTransport => 4,
-  };
+  int get code => index;
 
   @override
-  bool get displayable => switch (this) {
-    PhosphorescenceDiseaseEntranceType.main => true,
-    PhosphorescenceDiseaseEntranceType.entranceLeft => false,
-    PhosphorescenceDiseaseEntranceType.entranceRight => false,
-    PhosphorescenceDiseaseEntranceType.churchB4 => false,
-    PhosphorescenceDiseaseEntranceType.starTransport => false,
-  };
+  bool get displayable => this == PhosphorescenceDiseaseEntranceType.main;
 
   @override
   GroundLayer get layer => switch (this) {
-    PhosphorescenceDiseaseEntranceType.main => PhosphorescenceDiseaseLayer.level1,
-    PhosphorescenceDiseaseEntranceType.entranceLeft => PhosphorescenceDiseaseLayer.level1,
+    PhosphorescenceDiseaseEntranceType.main ||
+    PhosphorescenceDiseaseEntranceType.entranceLeft ||
     PhosphorescenceDiseaseEntranceType.entranceRight => PhosphorescenceDiseaseLayer.level1,
-    PhosphorescenceDiseaseEntranceType.churchB4 => PhosphorescenceDiseaseLayer.level4,
+    PhosphorescenceDiseaseEntranceType.churchB4 ||
     PhosphorescenceDiseaseEntranceType.starTransport => PhosphorescenceDiseaseLayer.level4,
   };
 }

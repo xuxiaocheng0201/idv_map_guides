@@ -38,7 +38,7 @@ B1EntranceFeature _inferB1Feature(World world, PhosphorescenceDiseaseEntranceTyp
 EntranceFeature _inferEntranceFeature(World world, PhosphorescenceDiseaseEntranceType entrance) {
   return switch (entrance) {
     PhosphorescenceDiseaseEntranceType.entranceLeft ||
-    PhosphorescenceDiseaseEntranceType.entranceRight => PhosphorescenceDiseaseEntranceFeature.b1(_inferB1Feature(world, entrance)),
+    PhosphorescenceDiseaseEntranceType.entranceRight => _inferB1Feature(world, entrance),
     PhosphorescenceDiseaseEntranceType.main ||
     PhosphorescenceDiseaseEntranceType.churchB4 ||
     PhosphorescenceDiseaseEntranceType.starTransport => throw StateError('invalid entrance type'),

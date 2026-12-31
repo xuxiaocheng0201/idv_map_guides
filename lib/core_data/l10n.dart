@@ -56,7 +56,7 @@ String entranceLabel(BuildContext context, EntranceType entrance) {
 
 String entranceFeatureLabel(BuildContext context, EntranceFeature feature) {
   if (feature is TheBringerOfDoomEntranceFeature) return feature.label(context);
-  if (feature is PhosphorescenceDiseaseEntranceFeature) return feature.label(context);
+  if (feature is B1EntranceFeature) return feature.label(context);
   return feature.toString();
 }
 
