@@ -18,6 +18,8 @@ final Map<String, StructureLabelGetter> phosphorescenceDiseaseStructureLabels = 
   'boiler': (s) => s.structurePhosphorescenceDiseaseBoiler,
   'racing_room': (s) => s.structurePhosphorescenceDiseaseRacingRoom,
   'church': (s) => s.structurePhosphorescenceDiseaseChurch,
+  'table_root': (s) => s.structurePhosphorescenceDiseaseTableRoot,
+  'table_underground': (s) => s.structurePhosphorescenceDiseaseTableUnderground,
 };
 
 final Map<String, LayerStructureLabelGetter> phosphorescenceDiseaseLayerStructureLabels = <String, LayerStructureLabelGetter>{
@@ -41,7 +43,7 @@ extension PhosphorescenceDiseaseEntranceTypeL10n on PhosphorescenceDiseaseEntran
       PhosphorescenceDiseaseEntranceType.main => '矿井',
       PhosphorescenceDiseaseEntranceType.entranceLeft => S.of(context).entranceTypePhosphorescenceDiseaseTurnLeft,
       PhosphorescenceDiseaseEntranceType.entranceRight => S.of(context).entranceTypePhosphorescenceDiseaseTurnRight,
-      PhosphorescenceDiseaseEntranceType.churchB4 => 'B4教堂',
+      PhosphorescenceDiseaseEntranceType.churchB4 => 'B4赐福地',
       PhosphorescenceDiseaseEntranceType.starTransport => '寰星房传送',
     };
   }
