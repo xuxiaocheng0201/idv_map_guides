@@ -158,7 +158,6 @@ class PhosphorescenceDiseaseWorldsHardProvider extends WorldsProvider<Phosphores
     PhosphorescenceDiseaseLayer.level1,
     PhosphorescenceDiseaseLayer.level2,
     PhosphorescenceDiseaseLayer.level3,
-    PhosphorescenceDiseaseLayer.level4,
   ];
   @override List<EntranceType> get validEntrances => const <EntranceType>[
     PhosphorescenceDiseaseEntranceType.entranceLeft,

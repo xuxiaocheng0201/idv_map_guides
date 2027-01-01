@@ -20,7 +20,7 @@ enum PhosphorescenceDiseaseEntranceType implements EntranceType {
     PhosphorescenceDiseaseEntranceType.main ||
     PhosphorescenceDiseaseEntranceType.entranceLeft ||
     PhosphorescenceDiseaseEntranceType.entranceRight => PhosphorescenceDiseaseLayer.level1,
-    PhosphorescenceDiseaseEntranceType.churchB4 ||
-    PhosphorescenceDiseaseEntranceType.starTransport => PhosphorescenceDiseaseLayer.level4,
+    PhosphorescenceDiseaseEntranceType.churchB4 => PhosphorescenceDiseaseLayer.level4,
+    PhosphorescenceDiseaseEntranceType.starTransport => PhosphorescenceDiseaseLayer.level3,
   };
 }
