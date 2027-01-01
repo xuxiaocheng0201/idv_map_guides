@@ -51,6 +51,12 @@ extension B1EntranceFeatureL10n on B1EntranceFeature {
   String label(BuildContext context) => S.of(context).entranceFeaturePhosphorescenceDiseaseB1(cells);
 }
 
+extension PhosphorescenceDiseaseHardWorldsL10n on PhosphorescenceDiseaseHardWorlds {
+  String label(BuildContext context) {
+    return S.of(context).worldPhosphorescenceDiseaseHard(worldIndex);
+  }
+}
+
 extension PhosphorescenceDiseaseNightmareWorldsL10n on PhosphorescenceDiseaseNightmareWorlds {
   String label(BuildContext context) {
     return S.of(context).worldPhosphorescenceDiseaseNightmare(worldIndex);

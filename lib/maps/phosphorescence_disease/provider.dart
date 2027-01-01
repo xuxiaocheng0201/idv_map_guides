@@ -57,6 +57,119 @@ EntranceFeature _inferEntranceFeature(World world, PhosphorescenceDiseaseEntranc
   };
 }
 
+const String _minecartTypeName = 'minecart';
+const String _workingRoomTypeName = 'room_working';
+
+Set<Node> _workingRoomResources(World world) {
+  final ids = world.rooms[_workingRoomTypeName];
+  if (ids == null) return <Node>{};
+  final result = <Node>{};
+  for (final id in ids) {
+    final placed = world.structures[id];
+    if (placed == null) continue;
+    if (placed.layer != PhosphorescenceDiseaseLayer.level2) continue;
+    for (final node in world.structureResources(id)) {
+      if (world.possibleResources.contains(node)) result.add(node);
+    }
+  }
+  return result;
+}
+
+Set<Node> _minecartExitNodes(World world) {
+  return world.structures.values
+      .where((placed) => placed.structure.name == _minecartTypeName)
+      .map((placed) => Node(placed.layer, placed.originX, placed.originY))
+      .toSet();
+}
+
+NavigateInfos _navigateInfos(World world) {
+  final churchNode = world.entranceNode(PhosphorescenceDiseaseEntranceType.churchB4);
+  final starRoomNode = world.entranceNode(PhosphorescenceDiseaseEntranceType.starTransport);
+  KeyResource? keyResource;
+  if (churchNode != null && starRoomNode != null) {
+    keyResource = KeyResource(position: starRoomNode, transport: churchNode);
+  }
+  final workingResources = _workingRoomResources(world);
+  return NavigateInfos(
+    resources: <Node>{...world.resources, ...workingResources},
+    possibleResources: world.possibleResources.difference(workingResources),
+    exits: _minecartExitNodes(world),
+    keyResource: keyResource,
+  );
+}
+
+enum PhosphorescenceDiseaseHardWorlds implements BaseWorldsEnums {
+  map1,
+  map2,
+  map3,
+  map4,
+  map5,
+  map7,
+  map8,
+  map10,
+  map11,
+  map12,
+  map13,
+  map15,
+  map16,
+  map17,
+  map18,
+  map19,
+  map21,
+  map22,
+  map23,
+  map24,
+  map25;
+
+  int get _assertIndex => switch (this) {
+    PhosphorescenceDiseaseHardWorlds.map1 => 1,
+    PhosphorescenceDiseaseHardWorlds.map2 => 2,
+    PhosphorescenceDiseaseHardWorlds.map3 => 3,
+    PhosphorescenceDiseaseHardWorlds.map4 => 4,
+    PhosphorescenceDiseaseHardWorlds.map5 => 5,
+    PhosphorescenceDiseaseHardWorlds.map7 => 7,
+    PhosphorescenceDiseaseHardWorlds.map8 => 8,
+    PhosphorescenceDiseaseHardWorlds.map10 => 10,
+    PhosphorescenceDiseaseHardWorlds.map11 => 11,
+    PhosphorescenceDiseaseHardWorlds.map12 => 12,
+    PhosphorescenceDiseaseHardWorlds.map13 => 13,
+    PhosphorescenceDiseaseHardWorlds.map15 => 15,
+    PhosphorescenceDiseaseHardWorlds.map16 => 16,
+    PhosphorescenceDiseaseHardWorlds.map17 => 17,
+    PhosphorescenceDiseaseHardWorlds.map18 => 18,
+    PhosphorescenceDiseaseHardWorlds.map19 => 19,
+    PhosphorescenceDiseaseHardWorlds.map21 => 21,
+    PhosphorescenceDiseaseHardWorlds.map22 => 22,
+    PhosphorescenceDiseaseHardWorlds.map23 => 23,
+    PhosphorescenceDiseaseHardWorlds.map24 => 24,
+    PhosphorescenceDiseaseHardWorlds.map25 => 25,
+  };
+
+  int get worldIndex => _assertIndex;
+}
+
+class PhosphorescenceDiseaseWorldsHardProvider extends WorldsProvider<PhosphorescenceDiseaseHardWorlds> {
+  const PhosphorescenceDiseaseWorldsHardProvider();
+  @override WorldType get type => WorldType.phosphorescenceDisease;
+  @override WorldDifficulty get difficulty => WorldDifficulty.hard;
+  @override WorldCodec get codec => phosphorescenceDiseaseCodec;
+  @override List<PhosphorescenceDiseaseHardWorlds> get allWorlds => PhosphorescenceDiseaseHardWorlds.values;
+  @override List<GroundLayer> get allLayers => const <GroundLayer>[
+    PhosphorescenceDiseaseLayer.level1,
+    PhosphorescenceDiseaseLayer.level2,
+    PhosphorescenceDiseaseLayer.level3,
+    PhosphorescenceDiseaseLayer.level4,
+  ];
+  @override List<EntranceType> get validEntrances => const <EntranceType>[
+    PhosphorescenceDiseaseEntranceType.entranceLeft,
+    PhosphorescenceDiseaseEntranceType.entranceRight,
+  ];
+  @override String worldAssets(PhosphorescenceDiseaseHardWorlds world) => 'world_${world._assertIndex}.data';
+  @override EntranceFeature inferEntranceFeature(World world, EntranceType entrance) => _inferEntranceFeature(world, entrance as PhosphorescenceDiseaseEntranceType);
+  @override ({int maxX, int maxY, int minX, int minY})? entranceThumbnail(PhosphorescenceDiseaseHardWorlds world, EntranceType entrance) => _entranceThumbnail(world, entrance as PhosphorescenceDiseaseEntranceType);
+  @override NavigateInfos navigateInfos(World world) => _navigateInfos(world);
+}
+
 enum PhosphorescenceDiseaseNightmareWorlds implements BaseWorldsEnums {
   map1,
   map2,
@@ -133,31 +246,6 @@ enum PhosphorescenceDiseaseNightmareWorlds implements BaseWorldsEnums {
   int get worldIndex => _assertIndex;
 }
 
-const String _minecartTypeName = 'minecart';
-const String _workingRoomTypeName = 'room_working';
-
-Set<Node> _workingRoomResources(World world) {
-  final ids = world.rooms[_workingRoomTypeName];
-  if (ids == null) return <Node>{};
-  final result = <Node>{};
-  for (final id in ids) {
-    final placed = world.structures[id];
-    if (placed == null) continue;
-    if (placed.layer != PhosphorescenceDiseaseLayer.level2) continue;
-    for (final node in world.structureResources(id)) {
-      if (world.possibleResources.contains(node)) result.add(node);
-    }
-  }
-  return result;
-}
-
-Set<Node> _minecartExitNodes(World world) {
-  return world.structures.values
-      .where((placed) => placed.structure.name == _minecartTypeName)
-      .map((placed) => Node(placed.layer, placed.originX, placed.originY))
-      .toSet();
-}
-
 class PhosphorescenceDiseaseWorldsNightmareProvider extends WorldsProvider<PhosphorescenceDiseaseNightmareWorlds> {
   const PhosphorescenceDiseaseWorldsNightmareProvider();
   @override WorldType get type => WorldType.phosphorescenceDisease;
@@ -177,20 +265,5 @@ class PhosphorescenceDiseaseWorldsNightmareProvider extends WorldsProvider<Phosp
   @override String worldAssets(PhosphorescenceDiseaseNightmareWorlds world) => 'world_${world._assertIndex}.data';
   @override EntranceFeature inferEntranceFeature(World world, EntranceType entrance) => _inferEntranceFeature(world, entrance as PhosphorescenceDiseaseEntranceType);
   @override ({int maxX, int maxY, int minX, int minY})? entranceThumbnail(PhosphorescenceDiseaseNightmareWorlds world, EntranceType entrance) => _entranceThumbnail(world, entrance as PhosphorescenceDiseaseEntranceType);
-  @override
-  NavigateInfos navigateInfos(World world) {
-    final churchNode = world.entranceNode(PhosphorescenceDiseaseEntranceType.churchB4);
-    final starRoomNode = world.entranceNode(PhosphorescenceDiseaseEntranceType.starTransport);
-    KeyResource? keyResource;
-    if (churchNode != null && starRoomNode != null) {
-      keyResource = KeyResource(position: starRoomNode, transport: churchNode);
-    }
-    final workingResources = _workingRoomResources(world);
-    return NavigateInfos(
-      resources: <Node>{...world.resources, ...workingResources},
-      possibleResources: world.possibleResources.difference(workingResources),
-      exits: _minecartExitNodes(world),
-      keyResource: keyResource,
-    );
-  }
+  @override NavigateInfos navigateInfos(World world) => _navigateInfos(world);
 }

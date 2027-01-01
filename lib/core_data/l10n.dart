@@ -72,6 +72,7 @@ String worldLabel(BaseWorldsEnums world, BuildContext context) {
   if (world is TheBringerOfDoomNormalWorlds) return world.label(context);
   if (world is TheBringerOfDoomHardWorlds) return world.label(context);
   if (world is TheBringerOfDoomNightmareWorlds) return world.label(context);
+  if (world is PhosphorescenceDiseaseHardWorlds) return world.label(context);
   if (world is PhosphorescenceDiseaseNightmareWorlds) return world.label(context);
   return (world as dynamic).label(context) as String;
 }

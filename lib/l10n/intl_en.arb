@@ -143,6 +143,8 @@
   "worldTheBringerOfDoomNightmareWestVerticalL": "左-竖L",
   "worldTheBringerOfDoomNightmareWestVerticalCornerStair": "左-拐角楼梯",
   "worldTheBringerOfDoomNightmareWestStair1": "左-骑士1",
+  "worldPhosphorescenceDiseaseHard": "map-{index}",
+  "@worldPhosphorescenceDiseaseHard": {"placeholders": {"index": {"type": "int"}}},
   "worldPhosphorescenceDiseaseNightmare": "map-{index}",
   "@worldPhosphorescenceDiseaseNightmare": {"placeholders": {"index": {"type": "int"}}},
 

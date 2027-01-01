@@ -24,7 +24,7 @@ WorldsProvider<BaseWorldsEnums>? worldsProviderFor(WorldType type, WorldDifficul
       WorldDifficulty.novice => null,
       WorldDifficulty.easy => null,
       WorldDifficulty.normal => null, // TODO
-      WorldDifficulty.hard => null, // TODO
+      WorldDifficulty.hard => const PhosphorescenceDiseaseWorldsHardProvider(),
       WorldDifficulty.nightmare => const PhosphorescenceDiseaseWorldsNightmareProvider(),
     },
   };
