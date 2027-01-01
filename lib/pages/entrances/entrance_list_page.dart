@@ -93,6 +93,7 @@ class _EntranceFeaturePageState extends State<EntranceFeaturePage> with SingleTi
       }
       _mapWeights = mapWeights ?? const NavigateWeights();
       _hasKeyResource = hasKeyResource;
+      _defaultNavigateSettings = manager.provider.defaultNavigateSettings();
       if (mounted) setState(() => _loading = false);
     } catch (e, st) {
       Sentry.captureException(e, stackTrace: st);

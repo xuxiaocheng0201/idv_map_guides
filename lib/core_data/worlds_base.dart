@@ -27,4 +27,5 @@ abstract class WorldsProvider<W extends BaseWorldsEnums> {
   );
   String precomputedNavigateAssets(W world) => '${worldAssets(world)}.navigator';
   String precomputedNavigateDoubleAssets(W world) => '${worldAssets(world)}.navigator.double';
+  NavigateSettings defaultNavigateSettings() => NavigateSettings();
 }

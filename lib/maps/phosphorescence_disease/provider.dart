@@ -265,4 +265,5 @@ class PhosphorescenceDiseaseWorldsNightmareProvider extends WorldsProvider<Phosp
   @override EntranceFeature inferEntranceFeature(World world, EntranceType entrance) => _inferEntranceFeature(world, entrance as PhosphorescenceDiseaseEntranceType);
   @override ({int maxX, int maxY, int minX, int minY})? entranceThumbnail(PhosphorescenceDiseaseNightmareWorlds world, EntranceType entrance) => _entranceThumbnail(world, entrance as PhosphorescenceDiseaseEntranceType);
   @override NavigateInfos navigateInfos(World world) => _navigateInfos(world);
+  @override NavigateSettings defaultNavigateSettings() => NavigateSettings(useKeyResource: false);
 }
