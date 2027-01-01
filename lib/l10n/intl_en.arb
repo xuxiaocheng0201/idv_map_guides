@@ -217,7 +217,7 @@
   "worldsNavigateResourceLayers": "Resource layers",
   "worldsNavigateResourceGuaranteed": "Guaranteed only",
   "worldsNavigateResourceAll": "All points",
-  "worldsNavigateKeyResource": "Prioritize muse room",
+  "worldsNavigateKeyResource": "Prioritize boss room",
   "worldsNavigateExit": "Navigate to exit",
   "worldsNavigateEntranceTravel": "Travel between entrances",
   "worldsNavigateResourceLimitHint": "Too many resources, an approximate route is used",

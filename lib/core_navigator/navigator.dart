@@ -100,18 +100,27 @@ int? minOfTwo(int? a, int? b) {
 }
 
 List<Node> navigate(World world, NavigateArguments arguments) {
-  var keyResource = arguments.keyResource;
-  if (keyResource != null && !arguments.resources.contains(keyResource.position)) {
-    keyResource = null;
-  }
   final weights = arguments.weights.normalized();
   final normalWeight = weights.normalWeight;
-  final keyResourceWeight = keyResource == null ? normalWeight : weights.keyResourceWeight;
 
   // 1. 构建可通行节点图
 
   final graph = NavigationGraph.build(world, entranceLinks: arguments.entranceLinks);
   if (graph.isEmpty) return [];
+
+  var keyResource = arguments.keyResource;
+  if (keyResource != null &&
+      (!arguments.resources.contains(keyResource.position) ||
+          !graph.nodes.contains(keyResource.position) ||
+          !graph.nodes.contains(keyResource.transport))) {
+    keyResource = null;
+  }
+  if (keyResource != null && keyResource.position != keyResource.transport) {
+    graph.blockOutgoing(keyResource.position);
+  }
+  final keyResourceWeight = keyResource == null ? normalWeight : weights.keyResourceWeight;
+  // 关键资源移动权重更高时，构造贪心上界才假定先取得关键资源
+  final preferKeyResourceFirst = keyResource != null && keyResourceWeight > normalWeight;
   final keyTransportNodeIndex = keyResource == null ? null : graph.indexOf(keyResource.transport);
   final exitNodeIndexes = arguments.exits.map(graph.indexOf).toSet();
 
@@ -129,7 +138,7 @@ List<Node> navigate(World world, NavigateArguments arguments) {
   }
   // 起点
   final startLandmark = addLandmark(arguments.start);
-  // 资源点
+  // 资源点和关键资源点
   for (final r in arguments.resources) {
     addLandmark(r);
   }
@@ -204,11 +213,12 @@ List<Node> navigate(World world, NavigateArguments arguments) {
   /// [path] 含起点不含出口
   /// [fixedPrefix] 为不允许参与反转的前缀长度（固定先取关键资源点）
   ({int dist, List<int> path}) twoOpt(List<int> path, int fixedPrefix) {
-    int costOf(List<int> p) {
+    int? costOf(List<int> p) {
       int total = 0;
       bool keyed = keyResource == null || p.first == keyPositionLandmark;
       for (int i = 0; i + 1 < p.length; i++) {
-        final d = distLandmarks[p[i]][p[i + 1]]!;
+        final d = distLandmarks[p[i]][p[i + 1]];
+        if (d == null) return null;
         total += d * (keyed ? normalWeight : keyResourceWeight);
         if (!keyed && p[i + 1] == keyPositionLandmark) keyed = true;
       }
@@ -216,7 +226,7 @@ List<Node> navigate(World world, NavigateArguments arguments) {
       return total;
     }
     var bestPath = List<int>.from(path);
-    var bestCost = costOf(bestPath);
+    var bestCost = costOf(bestPath)!;
     var improved = true;
     while (improved) {
       improved = false;
@@ -230,7 +240,7 @@ List<Node> navigate(World world, NavigateArguments arguments) {
             candidate.sublist(i + 1, j + 1).reversed,
           );
           final c = costOf(candidate);
-          if (c < bestCost) {
+          if (c != null && c < bestCost) {
             bestCost = c;
             bestPath = candidate;
             improved = true;
@@ -243,8 +253,8 @@ List<Node> navigate(World world, NavigateArguments arguments) {
   // 计算上界
   int? greedyCost;
   List<int>? greedyPath;
-  if (keyResource != null && startLandmark != keyPositionLandmark!) {
-    // 存在关键资源点，先获取并传送，再收集其他资源
+  if (preferKeyResourceFirst && startLandmark != keyPositionLandmark!) {
+    // 存在关键资源点：先获取并传送，再收集其他资源
     final distKey = distLandmarks[startLandmark][keyPositionLandmark];
     final result = greedy(keyPositionLandmark, ResourceSet.singleton(startLandmark).add(keyPositionLandmark));
     if (distKey != null && result != null) {
@@ -255,7 +265,7 @@ List<Node> navigate(World world, NavigateArguments arguments) {
       greedyPath = improved.path;
     }
   } else {
-    // 不存在关键资源点/起点就是关键资源点(直接传送)，直接收集所有资源
+    // 不存在关键资源点 / 关键资源不优先 / 起点就是关键资源点(直接传送)：从起点直接最近邻收集所有资源
     final result = greedy(startLandmark, ResourceSet.singleton(startLandmark));
     if (result != null) {
       greedyCost = result.dist * normalWeight;
@@ -484,9 +494,11 @@ List<Node> navigate(World world, NavigateArguments arguments) {
     final prevNode = getLandmarkNode(prevLandmark);
     if (keyResource != null && prevLandmark == keyPositionLandmark!) {
       // 传送后移动，补上传送目标节点，再回溯路径
-      pathIndexes.add(keyTransportNodeIndex!);
+      if (keyTransportNodeIndex != prevNode) {
+        pathIndexes.add(keyTransportNodeIndex!);
+      }
       final parents = distParentLandmarks[prevLandmark].parent;
-      addSegment(parents, currentNode, keyTransportNodeIndex);
+      addSegment(parents, currentNode, keyTransportNodeIndex!);
     } else {
       // 移动，回溯路径
       final parents = distParentLandmarks[prevLandmark].parent;
@@ -500,10 +512,19 @@ List<Node> navigate(World world, NavigateArguments arguments) {
     final parents = distParentLandmarks[lastLandmark].parent;
     if (keyResource != null && lastLandmark == keyPositionLandmark!) {
       // 传送后移动
-      pathIndexes.add(keyTransportNodeIndex!);
-      addSegment(parents, exit, keyTransportNodeIndex);
+      if (keyTransportNodeIndex != getLandmarkNode(lastLandmark)) {
+        pathIndexes.add(keyTransportNodeIndex!);
+      }
+      addSegment(parents, exit, keyTransportNodeIndex!);
     } else {
       addSegment(parents, exit, getLandmarkNode(lastLandmark));
+    }
+  }
+  // 若路线终止于关键资源点，补上传送目标节点
+  if (keyResource != null && keyResource.position != keyResource.transport && pathIndexes.isNotEmpty) {
+    final positionIndex = graph.nodes.indexOf(keyResource.position);
+    if (positionIndex >= 0 && pathIndexes.last == positionIndex) {
+      pathIndexes.add(graph.nodes.indexOf(keyResource.transport));
     }
   }
   // 返回原始节点路线

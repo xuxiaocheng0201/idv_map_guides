@@ -80,21 +80,28 @@ sealed class _DoubleAction with _$DoubleAction {
 }
 
 DoubleRoutePath navigateDouble(World world, NavigateDoubleArguments arguments) {
-  var keyResource = arguments.keyResource;
-  if (keyResource != null && !arguments.resources.contains(keyResource.position)) {
-    keyResource = null;
-  }
   final weights = arguments.weights.normalized();
   final normalWeight = weights.normalWeight;
   final waitingWeight = weights.waitingWeight;
-  final keyResourceWeight = keyResource == null ? normalWeight : weights.keyResourceWeight;
   final minWeight = weights.minimumWeight;
 
   // 1. 构建可通行节点图
 
-  // 关键资源点和权重
   final graph = NavigationGraph.build(world, entranceLinks: arguments.entranceLinks);
   if (graph.isEmpty) return (path1: <Node>[], path2: <Node>[], resourceOwners: <Node, int>{});
+
+  var keyResource = arguments.keyResource;
+  if (keyResource != null &&
+      (!arguments.resources.contains(keyResource.position) ||
+          !graph.nodes.contains(keyResource.position) ||
+          !graph.nodes.contains(keyResource.transport))) {
+    keyResource = null;
+  }
+  if (keyResource != null && keyResource.position != keyResource.transport) {
+    graph.blockOutgoing(keyResource.position);
+  }
+  // 关键资源点和权重
+  final keyResourceWeight = keyResource == null ? normalWeight : weights.keyResourceWeight;
   final keyTransportNodeIndex = keyResource == null ? null : graph.indexOf(keyResource.transport);
   final exitNodeIndexes = arguments.exits.map(graph.indexOf).toSet();
 
@@ -113,7 +120,7 @@ DoubleRoutePath navigateDouble(World world, NavigateDoubleArguments arguments) {
   // 起点
   final start1Landmark = addLandmark(arguments.start1);
   final start2Landmark = addLandmark(arguments.start2);
-  // 资源点
+  // 资源点和关键资源点
   for (final r in arguments.resources) {
     addLandmark(r);
   }
@@ -754,9 +761,11 @@ DoubleRoutePath navigateDouble(World world, NavigateDoubleArguments arguments) {
       final landmark = landmarks[i];
       if (landmark == -1) {
         // 传送，补上传送目标节点
-        result.add(keyTransportNodeIndex!);
+        if (result.last != keyTransportNodeIndex) {
+          result.add(keyTransportNodeIndex!);
+        }
         prevLandmark = keyPositionLandmark!;
-        prevNode = keyTransportNodeIndex;
+        prevNode = keyTransportNodeIndex!;
         continue;
       }
       final parents = distParentLandmarks[prevLandmark].parent;
@@ -772,6 +781,13 @@ DoubleRoutePath navigateDouble(World world, NavigateDoubleArguments arguments) {
       final exit = distParentLandmarkExits[prevLandmark].exit!;
       final startNode = prevLandmark == keyPositionLandmark ? keyTransportNodeIndex! : getLandmarkNode(prevLandmark); // 传送后移动
       result.addAll(getSegment(parents, exit, startNode));
+    }
+    // 若路线终止于关键资源点，补上传送目标节点
+    if (keyResource != null && keyResource.position != keyResource.transport && result.isNotEmpty) {
+      final positionIndex = graph.nodes.indexOf(keyResource.position);
+      if (positionIndex >= 0 && result.last == positionIndex) {
+        result.add(graph.nodes.indexOf(keyResource.transport));
+      }
     }
     return result;
   }

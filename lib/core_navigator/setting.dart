@@ -78,30 +78,43 @@ abstract class UnionNavigateArguments with _$UnionNavigateArguments {
 
   NavigateArguments oneArgument(NavigateSettings setting) {
     final info = provider.navigateInfos(world);
+    final keyResource = info.keyResource;
+    var weights = setting.overrideWeights ?? info.navigateWeights;
+    if (keyResource != null && !setting.useKeyResource) {
+      weights = weights.copyWith(keyResourceWeight: weights.normalWeight);
+    }
     return NavigateArguments(
       start: setting.overrideStart ?? world.entranceNode(setting.startEntrance ?? defaultEntrance)!,
       resources: setting.resolveResources(info.resources, info.possibleResources, allLayers: provider.allLayers),
       exits: setting.useExits ? info.exits : <Node>{},
-      keyResource: setting.useKeyResource ? info.keyResource : null,
+      keyResource: keyResource,
       entranceLinks: setting.allowEntranceTravel
         ? info.entranceLinks.map((e, v) => MapEntry((world.entranceNode(e.$1)!, world.entranceNode(e.$2)!), v))
         : <(Node, Node), int>{},
-      weights: setting.overrideWeights ?? info.navigateWeights,
+      weights: weights,
     );
   }
 
   NavigateDoubleArguments twoArgument(NavigateSettings setting) {
     final info = provider.navigateInfos(world);
+    final keyResource = info.keyResource;
+    var weights = setting.overrideWeights ?? info.navigateWeights;
+    if (keyResource != null && !setting.useKeyResource) {
+      weights = weights.copyWith(
+        keyResourceWeight: weights.normalWeight,
+        waitingWeight: weights.normalWeight,
+      );
+    }
     return NavigateDoubleArguments(
       start1: setting.overrideStart ?? world.entranceNode(setting.startEntrance ?? defaultEntrance)!,
       start2: setting.overrideStart2 ?? world.entranceNode(setting.startEntrance2 ?? setting.startEntrance ?? defaultEntrance)!,
       resources: setting.resolveResources(info.resources, info.possibleResources, allLayers: provider.allLayers),
       exits: setting.useExits ? info.exits : <Node>{},
-      keyResource: setting.useKeyResource ? info.keyResource : null,
+      keyResource: keyResource,
       entranceLinks: setting.allowEntranceTravel
         ? info.entranceLinks.map((e, v) => MapEntry((world.entranceNode(e.$1)!, world.entranceNode(e.$2)!), v))
         : <(Node, Node), int>{},
-      weights: setting.overrideWeights ?? info.navigateWeights,
+      weights: weights,
     );
   }
 }

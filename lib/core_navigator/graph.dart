@@ -90,6 +90,13 @@ class NavigationGraph {
   int indexOf(Node node) => _nodeToIndex[node]!;
   Node nodeAt(int index) => nodes[index];
 
+  /// 清空 [from] 的所有出边，使其不能作为途经点（到达后只能终止于该点）。
+  void blockOutgoing(Node from) {
+    final fromIndex = _nodeToIndex[from];
+    if (fromIndex == null) return;
+    adjacency[fromIndex].clear();
+  }
+
   /// 计算从 [start] 出发到所有节点的最短距离与父节点。
   ({List<int?> dist, List<int?> parent}) distancesFrom(int start) {
     final dist = List<int?>.filled(nodes.length, null);
